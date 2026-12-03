@@ -33,3 +33,7 @@ vim.api.nvim_create_user_command("SudoWrite", function()
 end, { desc = "Write current file with sudo" })
 -- classic `w!!` sudo save; expands only when it's the whole command line
 vim.cmd([[cnoreabbrev <expr> w!! getcmdtype() == ':' && getcmdline() == 'w!!' ? 'SudoWrite' : 'w!!']])
+
+-- ty instead of pyright: understands PEP 723 script deps via uv
+-- don't forget to install it with Mason or mise
+vim.g.lazyvim_python_lsp = "ty"
