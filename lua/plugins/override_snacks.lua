@@ -63,7 +63,10 @@ return {
         },
       },
     },
-    statuscolumn = { refresh = 150 }, -- ms; default is fast
+    statuscolumn = {
+      refresh = 150, -- ms; default is fast
+      folds = { open = true }, -- mark open fold starts too, not only closed ones
+    },
     image = {
       -- this requires kitty graphics protocol, so will work in ghostty, but not in foot
       enabled = true,

@@ -151,7 +151,7 @@ do
 
   vim.api.nvim_create_autocmd("BufWinEnter", {
     desc = "Enable markdown details folds",
-    pattern = { "markdown" },
+    -- no pattern: it matches the file name, not filetype; activate() checks filetype.
     callback = function(args)
       activate(vim.api.nvim_get_current_win(), args.buf)
     end,
