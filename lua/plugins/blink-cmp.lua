@@ -1,8 +1,16 @@
+-- prose filetypes: completion menu is manual-only (<C-n>) unless toggled with <leader>uj
+local prose_filetypes = { markdown = true, org = true, text = true }
+
 return {
   {
     "saghen/blink.cmp",
     opts = {
       completion = {
+        menu = {
+          auto_show = function()
+            return not prose_filetypes[vim.bo.filetype] or vim.g.prose_cmp_auto_show == true
+          end,
+        },
         trigger = {
           show_on_insert_on_trigger_character = false,
         },

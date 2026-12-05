@@ -274,6 +274,16 @@ vim.keymap.set("n", "<leader>uW", function()
   vim.o.list = not vim.o.list
 end, { desc = "Toggle whitespace display" })
 
+Snacks.toggle({
+  name = "Prose auto completion",
+  get = function()
+    return vim.g.prose_cmp_auto_show == true
+  end,
+  set = function(state)
+    vim.g.prose_cmp_auto_show = state
+  end,
+}):map("<leader>uj")
+
 -- Cookbook spell checks toggle
 vim.keymap.set("n", "<leader>ue", function()
   if vim.lsp.is_enabled("codebook") then
