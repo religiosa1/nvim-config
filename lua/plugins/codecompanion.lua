@@ -147,6 +147,11 @@ return {
         "Translate the selection into English",
         "Translate the selected text into English." .. keep_format
       ),
+      ["Translate to Polish"] = selection_preset(
+        "pl",
+        "Translate the selection into Polish",
+        "Translate the selected text into Polish." .. keep_format
+      ),
       ["Rephrase"] = selection_preset(
         "rephrase",
         "Rephrase the selection",
@@ -185,6 +190,7 @@ return {
     },
     preset_key("<leader>ar", "ru", "Translate to Russian"),
     preset_key("<leader>ae", "en", "Translate to English"),
+    preset_key("<leader>al", "pl", "Translate to Polish"),
     preset_key("<leader>aw", "rephrase", "Rephrase"),
     preset_key("<leader>ag", "grammar", "Fix grammar"),
   },
