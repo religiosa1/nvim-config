@@ -1,5 +1,6 @@
--- LLM edits of the visual selection, backed by a local Gemma 4 via llama-swap
--- (~/.config/llama-swap/config.yaml, systemd user unit llama-swap.service).
+-- LLM edits of the visual selection, backed by a local model via llama-swap
+-- (systemd user unit llama-swap.service). The model is per machine:
+-- ~/.config/llama-swap/config.yaml gives it the alias "default".
 
 --- Inline preset that edits the selection right away.
 ---@param alias string
@@ -103,22 +104,18 @@ return {
               -- any literal works; keeps OPENAI_API_KEY from being sent here
               api_key = "local",
             },
-            schema = {
-              model = {
-                default = "gemma4-igpu",
-                choices = { "gemma4-igpu", "gemma4" },
-              },
-            },
+            -- choices come from llama-swap's /v1/models
+            schema = { model = { default = "default" } },
           })
         end,
       },
     },
     interactions = {
-      chat = { adapter = { name = "llama_swap", model = "gemma4-igpu" } },
+      chat = { adapter = { name = "llama_swap", model = "default" } },
       inline = {
-        adapter = { name = "llama_swap", model = "gemma4-igpu" },
-        -- the whole buffer is shared by default; prompt processing on the iGPU
-        -- runs ~500 tok/s, so cap it to keep quick edits quick
+        adapter = { name = "llama_swap", model = "default" },
+        -- the whole buffer is shared by default; local prompt processing runs
+        -- ~100-500 tok/s depending on the machine, so cap it to keep edits quick
         opts = { max_context_tokens = 3000 },
         -- buffer-local, only while a request runs
         keymaps = { stop = { modes = { n = "<leader>ac" } } },
