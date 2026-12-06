@@ -1,6 +1,18 @@
 -- LLM edits of the visual selection, backed by a local model via llama-swap
 -- (systemd user unit llama-swap.service). The model is per machine:
 -- ~/.config/llama-swap/config.yaml gives it the alias "default".
+--
+-- Machine overrides go in the gitignored lua/plugins/codecompanion_local.lua;
+-- lazy merges its opts over these, e.g.:
+--   return {
+--     "olimorris/codecompanion.nvim",
+--     opts = {
+--       interactions = {
+--         chat = { adapter = { name = "anthropic", model = "claude-sonnet-5-5" } },
+--         inline = { adapter = { name = "anthropic", model = "claude-haiku-5-5" } },
+--       },
+--     },
+--   }
 
 --- Inline preset that edits the selection right away.
 ---@param alias string

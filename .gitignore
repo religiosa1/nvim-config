@@ -25,3 +25,6 @@ lua/plugins/omarchy-theme-hotreload.lua
 lua/plugins/snacks-animated-scrolling-off.lua
 lua/plugins/theme.lua
 plugin/after/transparency.lua
+
+# Machine-local overrides
+lua/plugins/codecompanion_local.lua
