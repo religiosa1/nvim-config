@@ -363,7 +363,31 @@ function M.insert_template(template_name, after)
   if not lines then
     return
   end
+
+  -- First `$1` in the template marks where the cursor goes after insert.
+  local marker_row, marker_col
+  for i, line in ipairs(lines) do
+    local col = line:find("$1", 1, true)
+    if col then
+      lines[i] = line:sub(1, col - 1) .. line:sub(col + 2)
+      marker_row, marker_col = i, col - 1
+      break
+    end
+  end
+
+  local start_row = vim.api.nvim_win_get_cursor(0)[1] + (after and 1 or 0)
   vim.api.nvim_put(lines, "l", after or false, true)
+
+  if marker_row then
+    local at_eol = marker_col >= #lines[marker_row]
+    vim.api.nvim_win_set_cursor(0, { start_row + marker_row - 1, marker_col })
+    -- Scheduled: callers run from picker/input callbacks, which leave insert
+    -- mode on close and would cancel an immediate startinsert.
+    vim.schedule(function()
+      -- Normal mode can't place the cursor past the last char, so append there.
+      vim.cmd.startinsert { bang = at_eol }
+    end)
+  end
 end
 
 --- Open a picker for templates and insert the rendered selected template into the buffer.
