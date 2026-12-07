@@ -49,7 +49,9 @@ local function setup_inline_progress()
     group = group,
     pattern = "CodeCompanionInlineStarted",
     callback = function(event)
-      local model = vim.tbl_get(event.data or {}, "adapter", "model") or "LLM"
+      local adapter = vim.tbl_get(event.data or {}, "adapter") or {}
+      -- ACP adapters report no model
+      local model = adapter.model or adapter.formatted_name or "LLM"
       started_at = vim.uv.hrtime()
       if timer then
         timer:close()
