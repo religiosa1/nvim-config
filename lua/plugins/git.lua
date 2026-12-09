@@ -58,7 +58,7 @@ local function baseBranch()
     return prBase
   end
 
-  local branches = vim.fn.systemlist({ "git", "for-each-ref", "--format=%(refname:short)", "refs/heads" })
+  local branches = vim.fn.systemlist { "git", "for-each-ref", "--format=%(refname:short)", "refs/heads" }
   local best, bestDistance
   for _, branch in ipairs(branches) do
     if branch ~= current then
@@ -73,134 +73,147 @@ local function baseBranch()
 end
 
 return {
-  "dlyongemallo/diffview-plus.nvim",
-  version = "*",
-  lazy = true,
-  cmd = {
-    "DiffviewOpen",
-    "DiffviewToggle",
-    "DiffviewFileHistory",
-    "DiffviewDiffFiles",
-    "DiffviewLog",
-  },
-  opts = {
-    show_help_hints = false,
-    view = {
-      -- added/deleted files: single window instead of a half-empty diff
-      one_sided_layout = "raw",
+  {
+    "dlyongemallo/diffview-plus.nvim",
+    version = "*",
+    lazy = true,
+    cmd = {
+      "DiffviewOpen",
+      "DiffviewToggle",
+      "DiffviewFileHistory",
+      "DiffviewDiffFiles",
+      "DiffviewLog",
     },
-    -- adding ]h to the existing ]c for consistency
-    keymaps = {
+    opts = {
+      show_help_hints = false,
       view = {
-        { "n", "<esc><esc>", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
-        { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
-        { "n", "]h", "]c", { desc = "Next diff hunk" } },
-        { "n", "[h", "[c", { desc = "Prev diff hunk" } },
-        -- Synced mouse-wheel scroll is handled by global maps in the hooks
-        -- below (needs to fire over unfocused windows, so can't be buffer-local).
+        -- added/deleted files: single window instead of a half-empty diff
+        one_sided_layout = "raw",
       },
-      file_panel = {
-        { "n", "<esc><esc>", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
-        { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
-        { "n", "]h", "]c", { desc = "Next diff hunk" } },
-        { "n", "[h", "[c", { desc = "Prev diff hunk" } },
-        -- fold/unfold without switching focus to diff view
-        { "n", "zr", diffViewCmd("normal! zr"), { desc = "Open all folds in diff" } },
-        { "n", "zR", diffViewCmd("normal! zR"), { desc = "Open all level folds in diff" } },
-        { "n", "zm", diffViewCmd("normal! zm"), { desc = "Close all folds in diff" } },
-        { "n", "zM", diffViewCmd("normal! zM"), { desc = "Close all level folds in diff" } },
-        {
-          "n",
-          "cc",
-          function()
-            vim.ui.input({ prompt = "Commit message: " }, function(message)
-              if message and message ~= "" then
-                vim.notify(vim.fn.system({ "git", "commit", "-m", message }))
-              end
-            end)
-          end,
-          { desc = "Commit staged changes" },
+      -- adding ]h to the existing ]c for consistency
+      keymaps = {
+        view = {
+          { "n", "<esc><esc>", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
+          { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
+          { "n", "]h", "]c", { desc = "Next diff hunk" } },
+          { "n", "[h", "[c", { desc = "Prev diff hunk" } },
+          -- Synced mouse-wheel scroll is handled by global maps in the hooks
+          -- below (needs to fire over unfocused windows, so can't be buffer-local).
+        },
+        file_panel = {
+          { "n", "<esc><esc>", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
+          { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
+          { "n", "]h", "]c", { desc = "Next diff hunk" } },
+          { "n", "[h", "[c", { desc = "Prev diff hunk" } },
+          -- fold/unfold without switching focus to diff view
+          { "n", "zr", diffViewCmd("normal! zr"), { desc = "Open all folds in diff" } },
+          { "n", "zR", diffViewCmd("normal! zR"), { desc = "Open all level folds in diff" } },
+          { "n", "zm", diffViewCmd("normal! zm"), { desc = "Close all folds in diff" } },
+          { "n", "zM", diffViewCmd("normal! zM"), { desc = "Close all level folds in diff" } },
+          {
+            "n",
+            "cc",
+            function()
+              vim.ui.input({ prompt = "Commit message: " }, function(message)
+                if message and message ~= "" then
+                  vim.notify(vim.fn.system { "git", "commit", "-m", message })
+                end
+              end)
+            end,
+            { desc = "Commit staged changes" },
+          },
+        },
+        file_history_panel = {
+          { "n", "<esc><esc>", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
+          { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
         },
       },
-      file_history_panel = {
-        { "n", "<esc><esc>", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
-        { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
+      hooks = {
+        view_enter = function()
+          vim.o.showtabline = 0
+          setWheelMaps()
+        end,
+        view_leave = function()
+          vim.o.showtabline = 1
+          delWheelMaps()
+        end,
       },
     },
-    hooks = {
-      view_enter = function()
-        vim.o.showtabline = 0
-        setWheelMaps()
-      end,
-      view_leave = function()
-        vim.o.showtabline = 1
-        delWheelMaps()
-      end,
+    keys = {
+      {
+        "<leader>gd",
+        function()
+          -- Clean tree has nothing to show, so review the last commit instead
+          local closing = require("diffview.lib").get_current_view() ~= nil
+          local clean = not closing and vim.fn.system { "git", "status", "--porcelain" } == ""
+          vim.cmd(clean and "DiffviewToggle HEAD~1..HEAD" or "DiffviewToggle")
+          -- If we want to not show tabs we can do something like this instead.
+          -- if next(require("diffview.lib").views) == nil then
+          --   vim.cmd("DiffviewOpen")
+          -- else
+          --   vim.cmd("DiffviewClose")
+          -- end
+        end,
+        desc = "Diffview",
+      },
+      {
+        "<leader>gD",
+        function()
+          local base = baseBranch()
+          if not base then
+            vim.notify("Base branch not found", vim.log.levels.WARN)
+            return
+          end
+          -- Diff against the fork point, so commits landed on base later don't show up
+          local mergeBase = vim.fn.systemlist({ "git", "merge-base", base, "HEAD" })[1]
+          vim.cmd("DiffviewOpen " .. mergeBase)
+        end,
+        desc = "Diff against base branch",
+      },
+      {
+        "<leader>gm",
+        function()
+          -- Try main first, fall back to master
+          local result = vim.fn.systemlist { "git", "rev-parse", "--verify", "main" }
+          local ok = vim.v.shell_error == 0 and result[1] ~= nil and result[1] ~= ""
+          local branch = ok and "main" or "master"
+          vim.cmd("DiffviewOpen " .. branch)
+        end,
+        desc = "Diff against main/master",
+      },
+      {
+        "<leader>gb",
+        "<cmd>.DiffviewFileHistory --follow<CR>",
+        mode = { "n" },
+        desc = "Blame line",
+      },
+      {
+        "<leader>gb",
+        "<Esc><cmd>'<,'>DiffviewFileHistory --follow<CR>",
+        mode = { "x" },
+        desc = "Blame Selection",
+      },
+      {
+        "<leader>gf",
+        "<cmd>DiffviewFileHistory %<cr>",
+        desc = "File history",
+      },
+      {
+        "<leader>gl",
+        "<cmd>DiffviewFileHistory<cr>",
+        desc = "Git Log",
+      },
     },
   },
-  keys = {
-    {
-      "<leader>gd",
-      function()
-        -- Clean tree has nothing to show, so review the last commit instead
-        local closing = require("diffview.lib").get_current_view() ~= nil
-        local clean = not closing and vim.fn.system({ "git", "status", "--porcelain" }) == ""
-        vim.cmd(clean and "DiffviewToggle HEAD~1..HEAD" or "DiffviewToggle")
-        -- If we want to not show tabs we can do something like this instead.
-        -- if next(require("diffview.lib").views) == nil then
-        --   vim.cmd("DiffviewOpen")
-        -- else
-        --   vim.cmd("DiffviewClose")
-        -- end
-      end,
-      desc = "Diffview",
-    },
-    {
-      "<leader>gD",
-      function()
-        local base = baseBranch()
-        if not base then
-          vim.notify("Base branch not found", vim.log.levels.WARN)
-          return
-        end
-        -- Diff against the fork point, so commits landed on base later don't show up
-        local mergeBase = vim.fn.systemlist({ "git", "merge-base", base, "HEAD" })[1]
-        vim.cmd("DiffviewOpen " .. mergeBase)
-      end,
-      desc = "Diff against base branch",
-    },
-    {
-      "<leader>gm",
-      function()
-        -- Try main first, fall back to master
-        local result = vim.fn.systemlist { "git", "rev-parse", "--verify", "main" }
-        local ok = vim.v.shell_error == 0 and result[1] ~= nil and result[1] ~= ""
-        local branch = ok and "main" or "master"
-        vim.cmd("DiffviewOpen " .. branch)
-      end,
-      desc = "Diff against main/master",
-    },
-    {
-      "<leader>gb",
-      "<cmd>.DiffviewFileHistory --follow<CR>",
-      mode = { "n" },
-      desc = "Blame line",
-    },
-    {
-      "<leader>gb",
-      "<Esc><cmd>'<,'>DiffviewFileHistory --follow<CR>",
-      mode = { "x" },
-      desc = "Blame Selection",
-    },
-    {
-      "<leader>gf",
-      "<cmd>DiffviewFileHistory %<cr>",
-      desc = "File history",
-    },
-    {
-      "<leader>gl",
-      "<cmd>DiffviewFileHistory<cr>",
-      desc = "Git Log",
-    },
+  -- diffview binds fold keys in diff buffers with desc "diffview_ignore"
+  -- (its help panel hides them); hide them from which-key too.
+  {
+    "folke/which-key.nvim",
+    opts = function(_, opts)
+      local filter = opts.filter
+      opts.filter = function(mapping)
+        return mapping.desc ~= "diffview_ignore" and (not filter or filter(mapping))
+      end
+    end,
   },
 }
