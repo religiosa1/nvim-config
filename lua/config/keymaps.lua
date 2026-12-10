@@ -54,6 +54,14 @@ if vim.fn.has("nvim-0.13") == 1 then
   -- zq is a finger twister, and search motions are the most common use
   vim.keymap.set({ "n", "x" }, "q*", "zq*", { noremap = true, desc = "Cursor at each word match" })
   vim.keymap.set({ "n", "x" }, "qn", "zqn", { noremap = true, desc = "Cursor at each search match" })
+  -- built-in is ]C, but I'm pretty sure I'll never remember it and "the last quicklist item" is BS
+  vim.keymap.set({ "n", "x", "o" }, "]Q", "]C", { noremap = true, desc = "Next multicursor" })
+  vim.keymap.set({ "n", "x", "o" }, "[Q", "[C", { noremap = true, desc = "Prev multicursor" })
+  -- zq can't use flash's Lua f/t mappings as a motion; noremap feeds the builtin ones
+  -- F/T left out: zq only repeats forward, builtin zqF places nothing either
+  for _, motion in ipairs { "f", "t" } do
+    vim.keymap.set({ "n", "x" }, "zq" .. motion, "zq" .. motion, { noremap = true, desc = "Cursor at each " .. motion })
+  end
 
   -- FIXME: temporary workaround for https://github.com/neovim/neovim/issues/42850
   -- 0.13 drops the modifier when 'langmap' translates a multibyte key, so
