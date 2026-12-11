@@ -39,4 +39,6 @@ vim.cmd([[cnoreabbrev <expr> w!! getcmdtype() == ':' && getcmdline() == 'w!!' ? 
 vim.g.lazyvim_python_lsp = "ty"
 
 -- TypeScript 7 native LSP (`tsc --lsp`) instead of vtsls; needs TS 7+ in the project or on $PATH
-vim.g.lazyvim_ts_lsp = "tsc"
+-- FIXME: disabled: TS 7.0.2 inferred projects get `types: []` and the LSP can't override that
+-- (`js/ts.implicitProjectConfig` not wired yet), so files outside every tsconfig lose @types (e.g. jest globals)
+-- vim.g.lazyvim_ts_lsp = "tsc"
