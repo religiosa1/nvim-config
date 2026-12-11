@@ -48,18 +48,18 @@ return {
         actions = {
           pull_requests = {
             {
-              name = "review",
-              desc = "Open PR and start/resume review",
+              name = "browse",
+              desc = "Open PR and browse its files (no pending review)",
               lhs = "<a-v>",
               mode = { "n", "i" },
               fn = function(picker, item)
                 picker:close()
-                -- the PR buffer stays in this tab, so gT from the review leads back to the description
+                -- the PR buffer stays in this tab, so gT from the files leads back to the description
                 vim.cmd.edit(item.file)
                 local bufnr = vim.api.nvim_get_current_buf()
                 require("util.octo_progress").on_idle(function()
                   if vim.api.nvim_get_current_buf() == bufnr and _G.octo_buffers[bufnr] then
-                    require("octo.reviews").start_or_resume_review()
+                    require("octo.reviews").browse_review()
                   end
                 end)
               end,
@@ -67,6 +67,16 @@ return {
           },
         },
       },
+    },
+  },
+  keys = {
+    {
+      "<localleader>vb",
+      function()
+        require("octo.reviews").browse_review()
+      end,
+      ft = "octo",
+      desc = "browse PR files (no pending review)",
     },
   },
   config = function(_, opts)
