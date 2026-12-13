@@ -396,3 +396,37 @@ for _, lhs in ipairs { "<A-?>", "<M-S-?>" } do
     require("util.ast_search").prompt(true)
   end, { desc = "ast-grep search backward in buffer" })
 end
+
+-- <Tab>: org-style fold cycle on the innermost fold at the cursor, like Emacs:
+-- folded -> children (nested folds closed) -> subtree (all open) -> folded.
+-- Needs csi-u in the terminal/tmux, otherwise <Tab> is <C-i> and this shadows jumplist forward.
+vim.keymap.set("n", "<Tab>", function()
+  local lnum = vim.fn.line(".")
+  if vim.fn.foldlevel(lnum) == 0 then
+    return
+  end
+  if vim.fn.foldclosed(lnum) ~= -1 then
+    local first, last = vim.fn.foldclosed(lnum), vim.fn.foldclosedend(lnum)
+    vim.cmd("normal! zo")
+    -- close each child; a ranged :foldclose would close this fold too
+    local level, l = vim.fn.foldlevel(first), first + 1
+    while l <= last do
+      if vim.fn.foldclosed(l) == -1 and vim.fn.foldlevel(l) > level then
+        vim.cmd(l .. "foldclose")
+      end
+      l = math.max(l, vim.fn.foldclosedend(l)) + 1
+    end
+    return
+  end
+  -- closing it is the only way to read the open fold's range
+  vim.cmd("normal! zc")
+  local first, last = vim.fn.foldclosed(lnum), vim.fn.foldclosedend(lnum)
+  vim.cmd("normal! zo")
+  for l = first + 1, last do
+    if vim.fn.foldclosed(l) ~= -1 then
+      vim.cmd(string.format("%d,%dfoldopen!", first, last))
+      return
+    end
+  end
+  vim.cmd("normal! zc")
+end, { desc = "Cycle Fold" })
