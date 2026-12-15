@@ -202,7 +202,9 @@ if vim.fn.has("nvim-0.13") == 1 then
     if not accent then
       return vim.api.nvim_set_hl(0, "MCursor", { link = "Cursor" })
     end
-    vim.api.nvim_set_hl(0, "MCursor", { fg = 0x000000, bg = darken(accent, 0.8) })
+    -- Search's fg/bg override MCursor's on a match, but attributes survive the combine:
+    -- reverse (with fg/bg pre-swapped) keeps cursors visible as inverted Search there.
+    vim.api.nvim_set_hl(0, "MCursor", { fg = darken(accent, 0.8), bg = 0x000000, reverse = true })
   end
   set_mcursor_hl()
   vim.api.nvim_create_autocmd("ColorScheme", {
