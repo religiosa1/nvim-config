@@ -115,6 +115,19 @@ local function current_file_path()
   return path
 end
 
+-- Global fallback: filetype-specific buffer-local <localleader>r maps (Run Lua, janet) win over it.
+vim.keymap.set("n", "<localleader>r", function()
+  local run = require("util.run")
+  local interpreter = run.shebang(0)
+  if not interpreter then
+    vim.notify("No shebang to run this file with", vim.log.levels.WARN, { title = "Run" })
+    return
+  end
+  if current_file_path() then
+    run.file(0, interpreter)
+  end
+end, { desc = "Run file via shebang" })
+
 require("which-key").add {
   {
     "<leader>y",

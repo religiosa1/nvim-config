@@ -1,0 +1,55 @@
+-- Running files/commands and showing their output.
+local M = {}
+
+---Run a command and show its combined stdout/stderr in a scratch split.
+---@param cmd string[]
+function M.in_split(cmd)
+  local ok, err = pcall(vim.system, cmd, { text = true }, function(result)
+    local output = (result.stdout or "") .. (result.stderr or "")
+    local lines = vim.split(output, "\n", { trimempty = false })
+    vim.schedule(function()
+      vim.cmd("botright split")
+      local buf = vim.api.nvim_create_buf(false, true)
+      vim.api.nvim_win_set_buf(0, buf)
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    end)
+  end)
+  -- vim.system throws synchronously when the executable doesn't exist
+  if not ok then
+    vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Run" })
+  end
+end
+
+---Run the buffer's file with cmd (path appended), offering to save unsaved changes first.
+---@param buf integer
+---@param cmd string[]
+function M.file(buf, cmd)
+  if vim.bo[buf].modified then
+    local choice = vim.fn.confirm("File was modified. Save?", "&Yes\n&No\n&Cancel", 1)
+    if choice == 1 then
+      vim.api.nvim_buf_call(buf, function()
+        vim.cmd.update()
+      end)
+    elseif choice ~= 2 then
+      return -- Cancel or <Esc>
+    end
+  end
+  local argv = vim.list_extend({}, cmd)
+  table.insert(argv, vim.api.nvim_buf_get_name(buf))
+  M.in_split(argv)
+end
+
+---Interpreter argv from the buffer's shebang line, or nil if there's none.
+---@param buf integer
+---@return string[]?
+function M.shebang(buf)
+  local first = vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or ""
+  local interpreter = first:match("^#!(.+)")
+  if not interpreter then
+    return nil
+  end
+  -- split args ourselves instead of exec'ing the file, so it needn't be +x
+  return vim.split(vim.trim(interpreter), "%s+", { trimempty = true })
+end
+
+return M
