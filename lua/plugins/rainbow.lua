@@ -32,6 +32,40 @@ return {
       end
       set_cyan()
       vim.api.nvim_create_autocmd("ColorScheme", { callback = set_cyan })
+
+      -- Enclosing group marker: no fg, so it combines with the rainbow colour underneath.
+      vim.api.nvim_set_hl(0, "RainbowDelimiterScope", { bold = true, underline = true, default = true })
+      local scope_ns = vim.api.nvim_create_namespace("rainbow_scope")
+      local function mark_scope(ev)
+        vim.api.nvim_buf_clear_namespace(ev.buf, scope_ns, 0, -1)
+        local ok, node = pcall(vim.treesitter.get_node, { bufnr = ev.buf })
+        if not ok then
+          return
+        end
+        -- nearest ancestor opened/closed by a delimiter token ("(", "@[", "}" ...)
+        while node do
+          local first, last = node:child(0), node:child(node:child_count() - 1)
+          if first and not first:named() and first:type():match("[%(%[{]$")
+              and not last:named() and last:type():match("^[%)%]}]") then
+            for _, delim in ipairs({ first, last }) do
+              local sr, sc, er, ec = delim:range()
+              vim.api.nvim_buf_set_extmark(ev.buf, scope_ns, sr, sc,
+                { end_row = er, end_col = ec, hl_group = "RainbowDelimiterScope", priority = 250 })
+            end
+            return
+          end
+          node = node:parent()
+        end
+      end
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = { "janet", "lisp" },
+        callback = function(ev)
+          vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufEnter" }, {
+            buffer = ev.buf,
+            callback = mark_scope,
+          })
+        end,
+      })
     end,
     keys = {
       {
