@@ -1,3 +1,5 @@
+local langmap = require("util.langmap")
+
 return {
   {
     "nvim-mini/mini.pairs",
@@ -38,6 +40,14 @@ return {
           return { left = name .. "<", right = ">" }
         end,
       }
+    end,
+    config = function(_, opts)
+      local surround = require("mini.surround")
+      surround.setup(opts)
+      -- ids are read inside these (via operatorfunc / <Cmd>), not in the mappings
+      for _, name in ipairs { "add", "delete", "replace", "find", "highlight" } do
+        surround[name] = langmap.with_latin_getcharstr(surround[name])
+      end
     end,
   },
   {
@@ -96,6 +106,27 @@ return {
         end
         return regions
       end
+    end,
+    config = function(_, opts)
+      -- LazyVim's config, repeated as this one replaces it
+      require("mini.ai").setup(opts)
+      LazyVim.on_load("which-key.nvim", function()
+        vim.schedule(function()
+          LazyVim.mini.ai_whichkey(opts)
+        end)
+      end)
+
+      -- textobject id is read in the mapping callbacks themselves
+      local mappings = require("mini.ai").config.mappings
+      langmap.wrap_getcharstr_mappings({ "o", "x" }, {
+        mappings.around,
+        mappings.inside,
+        mappings.around_next,
+        mappings.inside_next,
+        mappings.around_last,
+        mappings.inside_last,
+      })
+      langmap.wrap_getcharstr_mappings({ "n", "o", "x" }, { mappings.goto_left, mappings.goto_right })
     end,
   },
   -- which-key helper to go with it

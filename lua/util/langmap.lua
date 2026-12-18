@@ -146,6 +146,51 @@ function M.to_latin(char)
   return cache.reverse[char]
 end
 
+--- Wrap fn so getcharstr() calls inside it return latin chars (`ц` -> `w`).
+---
+--- getchar-style input bypasses 'langmap', so plugins reading a follow-up char
+--- (mini.ai textobject id, mini.surround id) get the raw cyrillic one.
+--- Scoped to fn's call, other prompts (flash labels) still see the raw chars.
+---@generic F: function
+---@param fn F
+---@return F
+function M.with_latin_getcharstr(fn)
+  return function(...)
+    local getcharstr = vim.fn.getcharstr
+    vim.fn.getcharstr = function(...)
+      local char = getcharstr(...)
+      return M.to_latin(char) or char
+    end
+    local result = vim.F.pack_len(pcall(fn, ...))
+    vim.fn.getcharstr = getcharstr
+    if not result[1] then
+      error(result[2], 0)
+    end
+    return unpack(result, 2, result.n)
+  end
+end
+
+--- Re-set existing Lua callback mappings with `with_latin_getcharstr()` applied.
+---@param modes string[]
+---@param lhs_list string[]
+function M.wrap_getcharstr_mappings(modes, lhs_list)
+  for _, mode in ipairs(modes) do
+    for _, lhs in ipairs(lhs_list) do
+      local mapping = lhs ~= "" and vim.fn.maparg(lhs, mode, false, true) or {}
+      if mapping.callback then
+        vim.keymap.set(mode, lhs, M.with_latin_getcharstr(mapping.callback), {
+          expr = mapping.expr == 1,
+          remap = mapping.noremap == 0,
+          replace_keycodes = mapping.expr == 1 and mapping.replace_keycodes == 1 or nil,
+          silent = mapping.silent == 1,
+          nowait = mapping.nowait == 1,
+          desc = mapping.desc,
+        })
+      end
+    end
+  end
+end
+
 --- Set a keybinding, duplicating LHS for langmapped version as well.
 ---
 --- Duplicates call signature of `vim.keymap.set()` to be used as drop-in
