@@ -70,27 +70,25 @@ end
 ---@return string[] rendered template lines
 local function render_template(args)
   local ctx = args.ctx or {}
-  return vim
-    .iter(args.lines)
-    :map(function(str)
-      str = str:gsub("{{date:([^}]*)}}", function(fmt)
-        return os.date(moment_to_strftime(fmt))
-      end)
-      str = str:gsub("{{time:([^}]*)}}", function(fmt)
-        return os.date(moment_to_strftime(fmt))
-      end)
-      str = str:gsub("{{date}}", function()
-        return os.date("%Y-%m-%d")
-      end)
-      str = str:gsub("{{time}}", function()
-        return os.date("%H:%M")
-      end)
-      str = str:gsub("{{title}}", function()
-        return ctx.title or ""
-      end)
-      return str
+  ---@param str string
+  return vim.tbl_map(function(str)
+    str = str:gsub("{{date:([^}]*)}}", function(fmt)
+      return os.date(moment_to_strftime(fmt))
     end)
-    :totable()
+    str = str:gsub("{{time:([^}]*)}}", function(fmt)
+      return os.date(moment_to_strftime(fmt))
+    end)
+    str = str:gsub("{{date}}", function()
+      return os.date("%Y-%m-%d")
+    end)
+    str = str:gsub("{{time}}", function()
+      return os.date("%H:%M")
+    end)
+    str = str:gsub("{{title}}", function()
+      return ctx.title or ""
+    end)
+    return str
+  end, args.lines)
 end
 
 -- Shared snacks picker opts: search the first vault by default, with <a-w>
@@ -164,19 +162,12 @@ local function collect_dirs(root)
     local base = vim.fs.basename(dir_name)
     return base:sub(1, 1) ~= "." and not vim.tbl_contains(M.ignored_dirs, base)
   end
-  local dirs = vim
-    .iter(vim.fs.dir(root, {
-      depth = 30,
-      skip = is_ok_dir,
-    }))
-    :filter(function(name, type)
-      return type == "directory" and is_ok_dir(name)
-    end)
-    :map(function(name)
-      return vim.fs.joinpath(root, name)
-    end)
-    :totable()
-  table.insert(dirs, 1, root)
+  local dirs = { root }
+  for name, type in vim.fs.dir(root, { depth = 30, skip = is_ok_dir }) do
+    if type == "directory" and is_ok_dir(name) then
+      dirs[#dirs + 1] = vim.fs.joinpath(root, name)
+    end
+  end
   return dirs
 end
 
@@ -274,9 +265,9 @@ function M.open_in_obsidian()
   local obsidian_path = "obsidian://open"
   if vault then
     local vault_path = vim.fn.expand(vault.path)
-    local vault_arg = vim.uri_encode(vault.name)
+    local vault_arg = vim.uri.encode(vault.name)
     local relative_path = current_path:sub(#vault_path + 1)
-    local file_arg = vim.uri_encode(relative_path)
+    local file_arg = vim.uri.encode(relative_path)
     obsidian_path = "obsidian://open?vault=" .. vault_arg .. "&file=" .. file_arg
   end
 
@@ -302,21 +293,19 @@ function M.get_vault(buf)
   if path == "" then
     return nil
   end
-  return vim.iter(M.vaults):find(function(vault)
+  ---@param vault Vault
+  return (vim.iter(M.vaults):find(function(vault)
     return vim.startswith(path, vim.fn.expand(vault.path))
-  end)
+  end))
 end
 
 --- Paths of every configured vault, for pickers that take a `dirs` list.
 --- Left unexpanded -- snacks normalizes (and expands ~) on its own.
 ---@return string[]
 function M.vault_paths()
-  return vim
-    .iter(M.vaults)
-    :map(function(vault)
-      return vault.path
-    end)
-    :totable()
+  return vim.tbl_map(function(vault)
+    return vault.path
+  end, M.vaults)
 end
 
 ---@class TemplateIdentifier
@@ -358,11 +347,11 @@ function M.insert_template(template_name, after)
   local buf = 0
   local vault = M.get_vault(buf) or M.vaults[1]
   local template_lines = get_template { vault = vault, template_name = template_name }
-  local title = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":t:r")
-  local lines = render_template { lines = template_lines or {}, ctx = { title = title } }
-  if not lines then
+  if not template_lines then
     return
   end
+  local title = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":t:r")
+  local lines = render_template { lines = template_lines, ctx = { title = title } }
 
   -- First `$1` in the template marks where the cursor goes after insert.
   local marker_row, marker_col
@@ -398,15 +387,12 @@ function M.pick_and_insert_template(after)
   local template_dir = vault.template_dir or M.template_dir
 
   local templates_path = vim.fn.expand(vim.fs.joinpath(vault.path, template_dir))
-  local templates = vim
-    .iter(vim.fs.dir(templates_path))
-    :filter(function(name, type)
-      return type == "file" and vim.endswith(name, ".md")
-    end)
-    :map(function(name)
-      return name
-    end)
-    :totable()
+  local templates = {}
+  for name, type in vim.fs.dir(templates_path) do
+    if type == "file" and vim.endswith(name, ".md") then
+      templates[#templates + 1] = name
+    end
+  end
 
   Snacks.picker.select(templates, {
     prompt = "Select template",
