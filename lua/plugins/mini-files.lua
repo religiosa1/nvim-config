@@ -1,5 +1,3 @@
-local langmap = require("util.langmap")
-
 local openMiniFiles = function()
   require("mini.files").open(vim.api.nvim_buf_get_name(0), true)
 end
@@ -22,7 +20,7 @@ return {
     -- })
     return opts
   end,
-  keys = langmap.extend_lazy_keys {
+  keys = {
     -- drop LazyVim extra's binds; <leader>fm is a new markdown buffer, see config/keymaps.lua
     { "<leader>fm", false },
     { "<leader>fM", false },
@@ -183,16 +181,6 @@ return {
             vim.notify("No file or directory selected", vim.log.levels.WARN)
           end
         end, { buffer = buf_id, desc = "Open file in VSplit" })
-
-        -- langmapped duplicates for main nav, latin ones are set by mini.files itself
-        vim.keymap.set("n", langmap.get("h"), function()
-          MiniFiles.go_out()
-        end, { buffer = buf_id })
-        vim.keymap.set("n", langmap.get("l"), function()
-          MiniFiles.go_in { close_on_file = false }
-        end, { buffer = buf_id })
-        vim.keymap.set("n", langmap.get("L"), go_in_plus, { buffer = buf_id })
-        vim.keymap.set("n", langmap.get("q"), MiniFiles.close, { buffer = buf_id })
       end,
     })
   end,

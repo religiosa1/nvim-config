@@ -13,15 +13,15 @@ vim.keymap.set("i", "<C-@>", "<nop>", { noremap = true })
 
 -- helix-like combinations for start-end of the line on the home row
 local hidden = { desc = "which_key_ignore" }
-langmap.set_keymap({ "n", "o", "x" }, "gh", "^", hidden)
-langmap.set_keymap({ "n", "o", "x" }, "gH", "0", hidden)
-langmap.set_keymap({ "n", "o", "x" }, "gl", "g_", hidden)
-langmap.set_keymap({ "n", "o", "x" }, "gL", "$", hidden)
+vim.keymap.set({ "n", "o", "x" }, "gh", "^", hidden)
+vim.keymap.set({ "n", "o", "x" }, "gH", "0", hidden)
+vim.keymap.set({ "n", "o", "x" }, "gl", "g_", hidden)
+vim.keymap.set({ "n", "o", "x" }, "gL", "$", hidden)
 
-langmap.set_keymap("n", "<A-J>", "<cmd>keeppatterns s/\\s*$/,/<cr>J", {
+vim.keymap.set("n", "<A-J>", "<cmd>keeppatterns s/\\s*$/,/<cr>J", {
   desc = "Join lines with comma",
 })
-langmap.set_keymap({ "n", "i" }, "<C-;>", function()
+vim.keymap.set({ "n", "i" }, "<C-;>", function()
   local col = vim.api.nvim_win_get_cursor(0)[2]
   local is_insert = vim.api.nvim_get_mode().mode:match("^[iR]")
   if is_insert then
@@ -37,7 +37,7 @@ end, { desc = "Move WORD to next line" })
 
 -- move record macro to <C-q> from just q, as I apparently constantly hit q by accident
 vim.keymap.set("n", "<C-q>", "q", { noremap = true, desc = "Record macro" })
-langmap.set_keymap("n", "q", "<nop>", { noremap = true })
+vim.keymap.set("n", "q", "<nop>", { noremap = true })
 -- keep cmdline-window history reachable
 vim.keymap.set("n", "q:", "q:", { noremap = true, desc = "Command history window" })
 vim.keymap.set("n", "q/", "q/", { noremap = true, desc = "Search history window" })
@@ -82,11 +82,8 @@ if vim.fn.has("nvim-0.13") == 1 then
   end, vim.api.nvim_create_namespace("langmap_chord_workaround"))
 end
 
-langmap.set_keymap("i", "<C-d>", "<Delete>", { desc = "Delete forward" })
-langmap.set_keymap("i", "<C-s>", "<C-o>dw", { desc = "Delete forward word" })
-vim.keymap.set("i", langmap.get("<C-w>"), "<C-w>")
--- langmap doesn't apply to ctrl combos
-vim.keymap.set({ "n", "i", "c" }, langmap.get("<C-r>"), "<C-r>")
+vim.keymap.set("i", "<C-d>", "<Delete>", { desc = "Delete forward" })
+vim.keymap.set("i", "<C-s>", "<C-o>dw", { desc = "Delete forward word" })
 
 -- Vim normally uses C-d in insert mode to decrease indent, but this conflicts with our delete binding
 -- So let's switch that to <A-t>. <C-T> is already taken by ghostty and such
@@ -221,7 +218,7 @@ end, { expr = true, desc = "select last pasted text" })
 -- mode was introduced. I'm commenting it out to remember the "right way"
 -- vim.keymap.set("x", "<leader>p", "P", { desc = "Paste w/o clipboard" })
 
-langmap.set_keymap("x", "x", '"_d', { desc = "Delete to blackhole" })
+vim.keymap.set("x", "x", '"_d', { desc = "Delete to blackhole" })
 
 -- More sane exit terminal mode -- resembles Snacks terminal on <C-/ but
 -- a single <Esc> now reaches programs after a timeoutlen outside of Snacks
@@ -242,19 +239,16 @@ vim.keymap.set("n", "<C-u>", scroll_center("<C-u>"))
 vim.keymap.set("n", "<C-d>", scroll_center("<C-d>"))
 
 -- compatibility with vim-surround for mini.surrounding plugin -- for cyrillic as well
-langmap.set_keymap("n", "ys", "gsa", { remap = true, desc = "Add surrounding" })
-langmap.set_keymap("x", "S", "gsa", { remap = true, desc = "Add surrounding" })
-langmap.set_keymap("n", "ds", "gsd", { remap = true, desc = "Delete surrounding" })
-langmap.set_keymap("n", "cs", "gsr", { remap = true, desc = "Replace surrounding" })
+vim.keymap.set("n", "ys", "gsa", { remap = true, desc = "Add surrounding" })
+vim.keymap.set("x", "S", "gsa", { remap = true, desc = "Add surrounding" })
+vim.keymap.set("n", "ds", "gsd", { remap = true, desc = "Delete surrounding" })
+vim.keymap.set("n", "cs", "gsr", { remap = true, desc = "Replace surrounding" })
 
 -- Bufferline move buffers around and a shorter "pick buffer"
-langmap.set_keymap("n", "<A-H>", "<cmd>BufferLineMovePrev<cr>")
-langmap.set_keymap("n", "<A-L>", "<cmd>BufferLineMoveNext<cr>")
--- Duplicating move around for cyrillic specifically
-vim.keymap.set("n", langmap.get("H"), "<cmd>BufferLineCyclePrev<cr>")
-vim.keymap.set("n", langmap.get("L"), "<cmd>BufferLineCycleNext<cr>")
+vim.keymap.set("n", "<A-H>", "<cmd>BufferLineMovePrev<cr>")
+vim.keymap.set("n", "<A-L>", "<cmd>BufferLineMoveNext<cr>")
 -- bufferline shorter keymaps for buffer selection:
-langmap.set_keymap("n", "gb", "<cmd>BufferLinePick<cr>", { desc = "Pick Buffer" })
+vim.keymap.set("n", "gb", "<cmd>BufferLinePick<cr>", { desc = "Pick Buffer" })
 -- and "hydra" buffer pick close
 local function hydra_pick_close()
   repeat
@@ -263,7 +257,7 @@ local function hydra_pick_close()
     local after = #vim.fn.getbufinfo { buflisted = 1 }
   until after <= 1 or before == after
 end
-langmap.set_keymap("n", "gB", hydra_pick_close, { desc = "Pick Close Buffer" })
+vim.keymap.set("n", "gB", hydra_pick_close, { desc = "Pick Close Buffer" })
 vim.keymap.set("n", "<Leader>bJ", hydra_pick_close, { desc = "Pick Close Buffer" })
 
 -- Fake group to be filled in with our inline "Editing actions" plugins

@@ -1,8 +1,6 @@
 -- I mostly use oil as a netrw replacement for now. The main file explorer is mini.files now.
 
 local FileUtils = require("util.files")
-local langmap = require("util.langmap")
-
 local function float_only_close()
   local is_float = vim.api.nvim_win_get_config(0).relative ~= ""
   if is_float then
@@ -53,7 +51,7 @@ return {
         -- see :help 'winborder' and :help nvim_open_win
         border = "double",
       },
-      keymaps = langmap.extend_keymaps {
+      keymaps = {
         q = { float_only_close, mode = "n", desc = "Close float window" },
         ["<Esc><Esc>"] = { float_only_close, mode = "n", desc = "Close float window" },
         ["<C-s>"] = false,
@@ -134,7 +132,7 @@ return {
         border = "rounded",
       },
     },
-    keys = langmap.extend_lazy_keys {
+    keys = {
       {
         "<leader>O",
         "<cmd>lua require('oil').toggle_float()<CR>",

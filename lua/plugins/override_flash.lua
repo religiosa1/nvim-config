@@ -46,18 +46,8 @@ return {
       "s",
       mode = { "n" },
       function()
-        local cyrillic = last_typed == langmap.get("s")
+        local cyrillic = langmap.to_latin(last_typed) ~= nil
         require("flash").jump(cyrillic and { labels = allCyrillicLabels } or nil)
-      end,
-      desc = "Flash",
-    },
-    -- TODO: remove after 0.13 release
-    -- cyrillic flash for 0.12, where 'langmap' doesn't apply to multibyte lhs
-    {
-      langmap.get("s"),
-      mode = { "n" },
-      function()
-        require("flash").jump { labels = allCyrillicLabels }
       end,
       desc = "Flash",
     },

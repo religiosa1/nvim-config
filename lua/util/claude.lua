@@ -106,11 +106,10 @@ end
 --- Buffer-local keymaps for a prompt buffer.
 ---@param buf integer
 function M.attach(buf)
-  local langmap = require("util.langmap")
-  langmap.set_keymap("n", "<leader>ii", function()
+  vim.keymap.set("n", "<leader>ii", function()
     M.open(true)
   end, { buffer = buf, desc = "Claude: last message" })
-  langmap.set_keymap("n", "<leader>iI", function()
+  vim.keymap.set("n", "<leader>iI", function()
     M.open(false)
   end, { buffer = buf, desc = "Claude: full conversation" })
 end
