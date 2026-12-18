@@ -24,6 +24,11 @@ return {
         vim.keymap.set("n", "<leader>NF", function()
           Obsidian.pick_and_insert_template()
         end, { buffer = args.buf, desc = "Pick and insert template" })
+        -- tags search comes from LSP directly, so it must be attached. It means
+        -- that we need to open some note first.
+        vim.keymap.set("n", "<leader>Nm", function()
+          Obsidian.search_tags()
+        end, { buffer = args.buf, desc = "Search notes by tag" })
       end,
     })
   end,

@@ -127,6 +127,17 @@ function M.grep_note()
   Snacks.picker.grep(vault_scope_opts())
 end
 
+---Open a picker over tags (frontmatter and inline #tag), as indexed by
+---markdown_oxide: it reports each tag occurrence as a Constant workspace symbol.
+function M.search_tags()
+  Snacks.picker.lsp_workspace_symbols {
+    title = "Tags",
+    search = "#",
+    -- ponytail: server-side fuzzy match, so #linux also lists #linux-foo
+    filter = { default = { "Constant" }, markdown = { "Constant" } },
+  }
+end
+
 --- Create (and open) a note named `name` under `dir`. Adds the .md extension,
 --- creates any missing parent dirs (:edit won't), and seeds frontmatter only
 --- into a freshly created, empty note.
