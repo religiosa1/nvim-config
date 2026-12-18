@@ -31,6 +31,23 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
+vim.api.nvim_create_autocmd("LspAttach", {
+  desc = "Codebook: squiggles only, no virtual text noise",
+  callback = function(args)
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if not client or client.name ~= "codebook" then
+      return
+    end
+    -- push and pull namespaces differ; cover both
+    for _, is_pull in ipairs({ false, true }) do
+      vim.diagnostic.config(
+        { virtual_text = false, virtual_lines = false },
+        vim.lsp.diagnostic.get_namespace(client.id, is_pull)
+      )
+    end
+  end,
+})
+
 vim.api.nvim_create_autocmd("FileType", {
   desc = "extra grug-far functionality",
   pattern = { "grug-far" },
