@@ -1,17 +1,26 @@
 -- Running files/commands and showing their output.
 local M = {}
 
+-- Shared output buffer, reused across runs.
+local output_buf ---@type integer?
+
 ---Run a command and show its combined stdout/stderr in a scratch split.
+---Reuses the output buffer and its window (in the current tab) when they exist.
 ---@param cmd string[]
 function M.in_split(cmd)
   local ok, err = pcall(vim.system, cmd, { text = true }, function(result)
     local output = (result.stdout or "") .. (result.stderr or "")
     local lines = vim.split(output, "\n", { trimempty = false })
     vim.schedule(function()
-      vim.cmd("botright split")
-      local buf = vim.api.nvim_create_buf(false, true)
-      vim.api.nvim_win_set_buf(0, buf)
-      vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+      -- is_loaded is false for both wiped (:bw) and unloaded (:bd) buffers
+      if not (output_buf and vim.api.nvim_buf_is_loaded(output_buf)) then
+        output_buf = vim.api.nvim_create_buf(false, true)
+      end
+      if vim.fn.bufwinid(output_buf) == -1 then
+        vim.cmd("botright split")
+        vim.api.nvim_win_set_buf(0, output_buf)
+      end
+      vim.api.nvim_buf_set_lines(output_buf, 0, -1, false, lines)
     end)
   end)
   -- vim.system throws synchronously when the executable doesn't exist
