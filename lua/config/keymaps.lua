@@ -3,6 +3,7 @@
 -- Add any additional keymaps here
 
 local langmap = require("util.langmap")
+local multikey = require("util.multikey")
 
 -- mapping <C-space> to noop, so we can switch keyboard layouts with it not affecting anything else
 -- incremental treesitter is on S, see ../plugins/override_flash.lua:11
@@ -407,7 +408,8 @@ end
 -- <Tab>: org-style fold cycle on the innermost fold at the cursor, like Emacs:
 -- folded -> children (nested folds closed) -> subtree (all open) -> folded.
 -- Needs csi-u in the terminal/tmux, otherwise <Tab> is <C-i> and this shadows jumplist forward.
-vim.keymap.set("n", "<Tab>", function()
+-- Multikey, so filetypes can claim <Tab> in their contexts (e.g. markdown tables) and pass otherwise.
+multikey.set("n", "<Tab>", function()
   local lnum = vim.fn.line(".")
   if vim.fn.foldlevel(lnum) == 0 then
     return

@@ -17,3 +17,15 @@ A lot of omarchy customization plugins are also placed in the gitignore:
 - lua/plugins/snacks-animated-scrolling-off.lua
 - lua/plugins/theme.lua
 - plugin/after/transparency.lua
+
+## Tests
+
+Specs for `lua/util` live in `tests/` (`*_spec.lua`, [plenary.nvim](https://github.com/nvim-lua/plenary.nvim) busted).
+They run headless against `tests/minimal_init.lua`: this config's `lua/` plus plenary from the lazy dir, nothing else.
+
+```sh
+scripts/run-tests.sh                              # all specs
+scripts/run-tests.sh tests/util/multikey_spec.lua # one file (or a directory)
+```
+
+Exits non-zero when any spec fails.
