@@ -16,7 +16,7 @@ return {
         end,
         -- outermost level uncoloured, then rainbow order, so nesting depth can be named by colour
         highlight = {
-          "@punctuation.bracket",
+          "RainbowDelimiterPlain",
           "RainbowDelimiterRed",
           "RainbowDelimiterOrange",
           "RainbowDelimiterYellow",
@@ -26,12 +26,14 @@ return {
           "RainbowDelimiterViolet",
         },
       }
-      -- plugin's Cyan is actually grey; re-set on ColorScheme since `:colorscheme` clears it
-      local function set_cyan()
+      -- plugin's Cyan is actually grey; Plain is Normal's fg only (Normal's bg would cover cursorline).
+      -- Re-set on ColorScheme since `:colorscheme` clears them.
+      local function set_colors()
         vim.api.nvim_set_hl(0, "RainbowDelimiterCyan", { fg = "#56b6c2" })
+        vim.api.nvim_set_hl(0, "RainbowDelimiterPlain", { fg = vim.api.nvim_get_hl(0, { name = "Normal" }).fg })
       end
-      set_cyan()
-      vim.api.nvim_create_autocmd("ColorScheme", { callback = set_cyan })
+      set_colors()
+      vim.api.nvim_create_autocmd("ColorScheme", { callback = set_colors })
 
       -- Enclosing group marker: no fg, so it combines with the rainbow colour underneath.
       vim.api.nvim_set_hl(0, "RainbowDelimiterScope", { bold = true, underline = true, default = true })
