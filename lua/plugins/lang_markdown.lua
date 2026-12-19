@@ -1,3 +1,48 @@
+-- Hydra-style table edit mode: hjkl keep calling move(mt, direction) until any other key,
+-- which exits and then runs as usual (<Esc> just exits).
+-- All  because M-hl is taken by tmux, and M-HL by buffer line moves for me.
+local function table_move_mode(label, move)
+  local mt = require("markdown-table")
+  if not mt.in_table() then
+    return vim.notify("Not in a markdown table", vim.log.levels.WARN)
+  end
+  -- render-markdown's table decorations lag behind the moves: show raw text meanwhile
+  local render = package.loaded["render-markdown"] and require("render-markdown")
+  if render then
+    render.buf_disable()
+  end
+
+  local directions = { h = "left", j = "down", k = "up", l = "right" }
+  local ok, err = pcall(function()
+    while true do
+      vim.api.nvim_echo({ { label .. ": hjkl, any other key exits", "ModeMsg" } }, false, {})
+      -- plain :redraw leaves the terminal cursor where it was while getcharstr waits
+      vim.api.nvim__redraw { cursor = true, valid = true, flush = true }
+      local got_key, key = pcall(vim.fn.getcharstr)
+      if not got_key then -- <C-c>
+        return
+      end
+      -- getcharstr bypasses 'langmap'
+      local direction = directions[require("util.langmap").to_latin(key) or key]
+      if not direction then
+        if key ~= vim.keycode("<Esc>") then
+          vim.api.nvim_feedkeys(key, "m", false)
+        end
+        return
+      end
+      move(mt, direction)
+    end
+  end)
+
+  vim.api.nvim_echo({ { "" } }, false, {})
+  if render then
+    render.buf_enable()
+  end
+  if not ok then
+    error(err, 0)
+  end
+end
+
 return {
   -- don't forget to install lang.markdown from lazy-extras for render-markdown.nvim and toc
   -- also prettier for formatter
@@ -159,14 +204,44 @@ return {
     -- dir = "~/Projects/markdown-table.nvim",
     lazy = true,
     ft = { "markdown", "text", "plaintext" },
+    opts = {
+      align = { on_insert_leave = true },
+    },
     init = function()
+      local table_ft = { markdown = true, text = true, plaintext = true }
+      -- { modes, lhs, markdown-table action }; the key is handed on when the action didn't act
+      -- (not in a table), down to the <Tab> fold cycle, mini.pairs <CR>, plain o/O
+      local table_keys = {
+        { { "n", "i" }, "<Tab>", "next_cell" },
+        { { "n", "i" }, "<S-Tab>", "prev_cell" },
+        { "i", "<CR>", "next_row" },
+        { "n", "o", "insert_row", args = { insert = true } },
+        { "n", "O", "insert_row", args = { position = "before", insert = true } },
+      }
+      for _, spec in ipairs(table_keys) do
+        local modes, lhs, action = unpack(spec)
+        require("util.multikey").set(modes, lhs, function(ctx)
+          if not table_ft[vim.bo[ctx.buf].filetype] then
+            return ctx.pass()
+          end
+          local mt = require("markdown-table")
+          if not mt[action](spec.args) then
+            ctx.pass()
+          end
+        end, { priority = 10, desc = "Markdown table " .. action })
+      end
+
       require("which-key").add {
-        { "<leader>jt", group = "Markdown table" },
+        { "<localleader>b", group = "Markdown table" },
+        { "<localleader>bi", group = "md table insert" },
+        { "<localleader>bd", group = "md table delete" },
+        { "<localleader>bx", group = "md table delete into _" },
+        { "<localleader>bs", group = "md table sort" },
       }
     end,
     keys = {
       {
-        "<leader>jtt",
+        "<localleader>bt",
         function()
           require("markdown-table").create_table()
         end,
@@ -174,7 +249,7 @@ return {
         desc = "Create a markdown table",
       },
       {
-        "<leader>jtd",
+        "<localleader>bdc",
         function()
           require("markdown-table").delete_column { to_reg = true }
         end,
@@ -182,7 +257,7 @@ return {
         desc = "Delete a markdown table column",
       },
       {
-        "<leader>jtD",
+        "<localleader>bxc",
         function()
           require("markdown-table").delete_column()
         end,
@@ -190,15 +265,15 @@ return {
         desc = "Delete a markdown table column into a black hole",
       },
       {
-        "<leader>jtA",
+        "<localleader>bic",
         function()
           require("markdown-table").paste_column { paste_mode = "before" }
         end,
         mode = { "n" },
-        desc = "Add a markdown table column before",
+        desc = "Insert a markdown table column before",
       },
       {
-        "<leader>jta",
+        "<localleader>biC",
         function()
           require("markdown-table").paste_column { paste_mode = "after" }
         end,
@@ -207,7 +282,23 @@ return {
         desc = "Add a markdown table column after",
       },
       {
-        "<leader>jtP",
+        "<localleader>bir",
+        function()
+          require("markdown-table").insert_row { position = "before" }
+        end,
+        mode = { "n" },
+        desc = "Insert a markdown table row before",
+      },
+      {
+        "<localleader>biR",
+        function()
+          require("markdown-table").insert_row { position = "after" }
+        end,
+        mode = { "n" },
+        desc = "Insert a markdown table row after",
+      },
+      {
+        "<localleader>bP",
         function()
           require("markdown-table").paste_column { paste_mode = "before", from_reg = true }
         end,
@@ -215,7 +306,7 @@ return {
         desc = "Paste a markdown table column before",
       },
       {
-        "<leader>jtp",
+        "<localleader>bp",
         function()
           require("markdown-table").paste_column { paste_mode = "after", from_reg = true }
         end,
@@ -223,7 +314,7 @@ return {
         desc = "Paste a markdown table column after",
       },
       {
-        "<leader>jty",
+        "<localleader>by",
         function()
           require("markdown-table").yank_converted { direction = "to_tsv", notify = true }
         end,
@@ -231,7 +322,7 @@ return {
         desc = "Yank TSV representation",
       },
       {
-        "<leader>jtY",
+        "<localleader>bY",
         function()
           require("markdown-table").yank_converted {
             direction = "to_tsv",
@@ -243,7 +334,87 @@ return {
         desc = "Yank TSV without header",
       },
       {
-        "<leader>jtc",
+        "<localleader>bsa",
+        function()
+          require("markdown-table").sort { method = "alpha" }
+        end,
+        mode = { "n", "x" },
+        desc = "Sort column ALPHA",
+      },
+      {
+        "<localleader>bsA",
+        function()
+          require("markdown-table").sort { method = "alpha", reverse = true }
+        end,
+        mode = { "n", "x" },
+        desc = "Sort column REV ALPHA",
+      },
+      {
+        "<localleader>bsn",
+        function()
+          require("markdown-table").sort { method = "numeric" }
+        end,
+        mode = { "n", "x" },
+        desc = "Sort column NUMERIC",
+      },
+      {
+        "<localleader>bsN",
+        function()
+          require("markdown-table").sort { method = "numeric", reverse = true }
+        end,
+        mode = { "n", "x" },
+        desc = "Sort column REV NUMERIC",
+      },
+      {
+        "<localleader>bst",
+        function()
+          require("markdown-table").sort { method = "time" }
+        end,
+        mode = { "n", "x" },
+        desc = "Sort column TIME",
+      },
+      {
+        "<localleader>bsT",
+        function()
+          require("markdown-table").sort { method = "time", reverse = true }
+        end,
+        mode = { "n", "x" },
+        desc = "Sort column REV TIME",
+      },
+      {
+        "<localleader>bb",
+        function()
+          require("markdown-table").blank_cell()
+        end,
+        mode = { "n", "x" },
+        desc = "Blank cell",
+      },
+      {
+        "<localleader>bm",
+        function()
+          table_move_mode("Move row/column", function(mt, dir)
+            if dir == "up" or dir == "down" then
+              return mt.move_row(dir)
+            end
+            return mt.move_column(dir)
+          end)
+        end,
+        mode = { "n" },
+        desc = "Move row/column mode (hjkl)",
+      },
+      {
+        "<localleader>bM",
+        function()
+          table_move_mode("Move cell", function(mt, dir)
+            return mt.move_cell(dir)
+          end)
+        end,
+        mode = { "n" },
+        desc = "Move cell mode (hjkl)",
+      },
+      -- this is not exactly how it's done in emacs, they have create-or-convert
+      {
+        "<localleader>bc",
         function()
           require("markdown-table").convert_table()
         end,

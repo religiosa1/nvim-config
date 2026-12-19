@@ -2,27 +2,27 @@ return {
   {
     "chrisgrieser/nvim-spider",
     keys = {
-      -- In all modes, spider-motions are mapped with localleader
+      -- In all modes, spider-motions are mapped with Alt
       {
-        "<localleader>w",
+        "<M-w>",
         "<cmd>lua require('spider').motion('w')<CR>",
         mode = { "n", "o", "x" },
         desc = "Spider Word",
       },
       {
-        "<localleader>e",
+        "<M-e>",
         "<cmd>lua require('spider').motion('e')<CR>",
         mode = { "n", "o", "x" },
         desc = "Spider End",
       },
       {
-        "g<localleader>e",
+        "g<M-e>",
         "<cmd>lua require('spider').motion('ge')<CR>",
         mode = { "n", "o", "x" },
         desc = "Spider Previous End",
       },
       {
-        "<localleader>b",
+        "<M-b>",
         "<cmd>lua require('spider').motion('b')<CR>",
         mode = { "n", "o", "x" },
         desc = "Spider Back",

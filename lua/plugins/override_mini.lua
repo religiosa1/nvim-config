@@ -5,6 +5,11 @@ return {
     "nvim-mini/mini.pairs",
     config = function(_, opts)
       LazyVim.mini.pairs(opts)
+      -- mini.pairs doesn't map <CR> when one already exists, and multikey owns <CR>
+      -- (markdown tables): pair-aware <CR> becomes its last handler.
+      require("util.multikey").set("i", "<CR>", function()
+        vim.api.nvim_feedkeys(MiniPairs.cr(), "in", false)
+      end, { priority = 0, desc = "MiniPairs <CR>" })
 
       local pairs = require("mini.pairs")
       local open = pairs.open
