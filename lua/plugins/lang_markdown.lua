@@ -1,12 +1,12 @@
--- Hydra-style table edit mode: hjkl keep calling move(mt, direction) until any other key,
+-- Hydra-style table edit mode: hjkl keep calling action(mt, direction) until any other key,
 -- which exits and then runs as usual (<Esc> just exits).
 -- All  because M-hl is taken by tmux, and M-HL by buffer line moves for me.
-local function table_move_mode(label, move)
+local function table_hydra(label, action)
   local mt = require("markdown-table")
   if not mt.in_table() then
     return vim.notify("Not in a markdown table", vim.log.levels.WARN)
   end
-  -- render-markdown's table decorations lag behind the moves: show raw text meanwhile
+  -- render-markdown's table decorations lag behind the edits: show raw text meanwhile
   local render = package.loaded["render-markdown"] and require("render-markdown")
   if render then
     render.buf_disable()
@@ -30,7 +30,7 @@ local function table_move_mode(label, move)
         end
         return
       end
-      move(mt, direction)
+      action(mt, direction)
     end
   end)
 
@@ -392,7 +392,7 @@ return {
       {
         "<localleader>bm",
         function()
-          table_move_mode("Move row/column", function(mt, dir)
+          table_hydra("Move row/column", function(mt, dir)
             if dir == "up" or dir == "down" then
               return mt.move_row(dir)
             end
@@ -405,12 +405,34 @@ return {
       {
         "<localleader>bM",
         function()
-          table_move_mode("Move cell", function(mt, dir)
+          table_hydra("Move cell", function(mt, dir)
             return mt.move_cell(dir)
           end)
         end,
         mode = { "n" },
         desc = "Move cell mode (hjkl)",
+      },
+      {
+        "<localleader>bii",
+        function()
+          -- org's M-S-arrows, M-J/M-L in Doom, but in all four directions
+          table_hydra("Insert row/column", function(mt, dir)
+            if dir == "up" or dir == "down" then
+              return mt.insert_row { position = dir == "up" and "before" or "after", keep_cursor = true }
+            end
+            return mt.paste_column { paste_mode = dir == "left" and "before" or "after", keep_cursor = true }
+          end)
+        end,
+        mode = { "n" },
+        desc = "Insert row/column mode (hjkl)",
+      },
+      {
+        "<localleader>ba",
+        function()
+          require("markdown-table").align()
+        end,
+        mode = { "n" },
+        desc = "Align table",
       },
       -- this is not exactly how it's done in emacs, they have create-or-convert
       {
