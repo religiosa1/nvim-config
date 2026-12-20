@@ -411,8 +411,10 @@ return {
       {
         "<localleader>bM",
         function()
+          -- carry the cell: the table ends up with just origin and target swapped
+          local carry = {} -- shared by every move of this session
           table_hydra("Move cell", function(mt, dir)
-            return mt.move_cell(dir)
+            return mt.move_cell(dir, carry)
           end)
         end,
         mode = { "n" },
