@@ -13,6 +13,7 @@ local function table_hydra(label, action)
   end
 
   local directions = { h = "left", j = "down", k = "up", l = "right" }
+  local start_tick = vim.b.changedtick
   local ok, err = pcall(function()
     while true do
       vim.api.nvim_echo({ { label .. ": hjkl, any other key exits", "ModeMsg" } }, false, {})
@@ -29,6 +30,11 @@ local function table_hydra(label, action)
           vim.api.nvim_feedkeys(key, "m", false)
         end
         return
+      end
+      -- whole session is one undo step; only join once we've changed something,
+      -- or the first edit would merge into the user's previous change
+      if vim.b.changedtick ~= start_tick then
+        vim.cmd.undojoin()
       end
       action(mt, direction)
     end
