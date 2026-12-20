@@ -372,16 +372,21 @@ end, { desc = "Toggle image rendering" })
 vim.keymap.del("n", "<leader>gL") -- Git Log (CWD)
 -- vim.keymap.del("n", "<leader>gb") -- Git Blame Line
 -- vim.keymap.del("n", "<leader>gf") -- Git Current File History
-vim.keymap.del({ "n", "x" }, "<leader>gY")
-vim.keymap.set({ "n", "x" }, "<leader>gy", function()
-  Snacks.gitbrowse {
-    open = function(url)
-      vim.fn.setreg("+", url)
-      vim.notify(url, vim.log.levels.INFO, { title = "Github link" })
-    end,
-    notify = false,
-  }
-end, { desc = "Copy Github Line Link" })
+local function copy_git_link(what)
+  return function()
+    Snacks.gitbrowse {
+      what = what,
+      open = function(url)
+        vim.fn.setreg("+", url)
+        vim.notify(url, vim.log.levels.INFO, { title = "Github link" })
+      end,
+      notify = false,
+    }
+  end
+end
+vim.keymap.set({ "n", "x" }, "<leader>gy", copy_git_link("file"), { desc = "Copy Github Line Link" })
+-- permalink pins the file's last commit, so the link survives later edits
+vim.keymap.set({ "n", "x" }, "<leader>gY", copy_git_link("permalink"), { desc = "Copy Github Permalink" })
 
 -- Scratch buffers with a filetype. The temp file name exists only so LSP
 -- attaches: a nameless buffer has an empty `file://` URI servers can't use,
