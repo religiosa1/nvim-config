@@ -271,7 +271,7 @@ return {
         desc = "Delete a markdown table column into a black hole",
       },
       {
-        "<localleader>bic",
+        "<localleader>biC",
         function()
           require("markdown-table").paste_column { paste_mode = "before" }
         end,
@@ -279,7 +279,7 @@ return {
         desc = "Insert a markdown table column before",
       },
       {
-        "<localleader>biC",
+        "<localleader>bic",
         function()
           require("markdown-table").paste_column { paste_mode = "after" }
         end,
@@ -288,7 +288,7 @@ return {
         desc = "Add a markdown table column after",
       },
       {
-        "<localleader>bir",
+        "<localleader>biR",
         function()
           require("markdown-table").insert_row { position = "before" }
         end,
@@ -296,7 +296,7 @@ return {
         desc = "Insert a markdown table row before",
       },
       {
-        "<localleader>biR",
+        "<localleader>bir",
         function()
           require("markdown-table").insert_row { position = "after" }
         end,
