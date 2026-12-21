@@ -111,6 +111,13 @@ return {
         end
         return regions
       end
+      -- markdown heading subtree, "i" is its body
+      opts.custom_textobjects.h = function(ai_type)
+        if vim.bo.filetype ~= "markdown" or not package.loaded["markdown-subtree"] then
+          return {}
+        end
+        return require("markdown-subtree").mini_ai_regions(ai_type)
+      end
     end,
     config = function(_, opts)
       -- LazyVim's config, repeated as this one replaces it
@@ -147,6 +154,8 @@ return {
           { "ij", desc = "generic <...> contents" },
           { "aO", desc = "markdown code block with fences" },
           { "iO", desc = "markdown code block contents" },
+          { "ah", desc = "markdown subtree" },
+          { "ih", desc = "markdown subtree body" },
         },
       })
     end,

@@ -1,12 +1,8 @@
--- Hydra-style table edit mode: hjkl keep calling action(mt, direction) until any other key,
+-- Hydra-style edit mode: hjkl keep calling action(direction) until any other key,
 -- which exits and then runs as usual (<Esc> just exits).
 -- All  because M-hl is taken by tmux, and M-HL by buffer line moves for me.
-local function table_hydra(label, action)
-  local mt = require("markdown-table")
-  if not mt.in_table() then
-    return vim.notify("Not in a markdown table", vim.log.levels.WARN)
-  end
-  -- render-markdown's table decorations lag behind the edits: show raw text meanwhile
+local function hydra(label, action)
+  -- render-markdown's decorations lag behind the edits: show raw text meanwhile
   local render = package.loaded["render-markdown"] and require("render-markdown")
   if render then
     render.buf_disable()
@@ -36,7 +32,7 @@ local function table_hydra(label, action)
       if vim.b.changedtick ~= start_tick then
         vim.cmd.undojoin()
       end
-      action(mt, direction)
+      action(direction)
     end
   end)
 
@@ -47,6 +43,28 @@ local function table_hydra(label, action)
   if not ok then
     error(err, 0)
   end
+end
+
+local function table_hydra(label, action)
+  local mt = require("markdown-table")
+  if not mt.in_table() then
+    return vim.notify("Not in a markdown table", vim.log.levels.WARN)
+  end
+  hydra(label, function(direction)
+    action(mt, direction)
+  end)
+end
+
+-- hl promote/demote, jk move: org's M-S-left/right and M-S-up/down
+local function subtree_hydra()
+  local ms = require("markdown-subtree")
+  if not ms.in_subtree() then
+    return vim.notify("Not in a markdown subtree", vim.log.levels.WARN)
+  end
+  local actions = { left = ms.promote, right = ms.demote, up = ms.move_up, down = ms.move_down }
+  hydra("Subtree", function(direction)
+    actions[direction]()
+  end)
 end
 
 return {
@@ -203,6 +221,43 @@ return {
         end,
       } -- end opts.servers.markdown_oxide
     end, -- end opts func
+  },
+  {
+    "religiosa1/markdown-subtree.nvim",
+    -- dev = true,
+    -- dir = "~/Projects/markdown-subtree.nvim",
+    lazy = true,
+    ft = { "markdown" },
+    opts = {},
+    init = function()
+      require("which-key").add {
+        { "<localleader>s", group = "Markdown subtree" },
+      }
+    end,
+    keys = (function()
+      local function ms(method, args)
+        return function()
+          require("markdown-subtree")[method](args)
+        end
+      end
+      return {
+        { "<localleader>sh", ms("promote"), ft = "markdown", desc = "Promote subtree" },
+        { "<localleader>sl", ms("demote"), ft = "markdown", desc = "Demote subtree" },
+        { "<localleader>sk", ms("move_up"), ft = "markdown", desc = "Move subtree up" },
+        { "<localleader>sj", ms("move_down"), ft = "markdown", desc = "Move subtree down" },
+        { "<localleader>sm", subtree_hydra, ft = "markdown", desc = "Subtree promote/demote/move mode (hjkl)" },
+        { "<localleader>sd", ms("delete"), ft = "markdown", desc = "Delete subtree" },
+        {
+          "<localleader>sx",
+          ms("delete", { register = "_" }),
+          ft = "markdown",
+          desc = "Delete subtree into a black hole",
+        },
+        { "<localleader>sr", ms("refile"), ft = "markdown", desc = "Refile subtree in buffer" },
+        { "<localleader>sR", ms("refile", { scope = "dir" }), ft = "markdown", desc = "Refile subtree in project" },
+      }
+    end)(),
+    -- see also custom subttree ah/ih textobjects for nvim-mini/mini.ai in lua/markdown-subtree/refile.lua
   },
   {
     "religiosa1/markdown-table.nvim",
