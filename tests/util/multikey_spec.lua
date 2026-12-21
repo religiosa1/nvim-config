@@ -14,10 +14,10 @@ describe("multikey", function()
   end)
 
   local function handler(name, pass)
-    return function(ctx)
+    return function()
       table.insert(log, name)
       if pass then
-        ctx.pass()
+        return false
       end
     end
   end

@@ -11,8 +11,10 @@ local DEFAULT_PRIORITY = 5
 ---@field lhs string
 ---@field buf integer
 
+---@alias multikey.Handler fun(ctx: multikey.Ctx): boolean? false opts out
+
 ---@class multikey.Entry
----@field handler fun(ctx: multikey.Ctx): false? false opts out
+---@field handler multikey.Handler
 ---@field priority integer
 ---@field buf? integer nil for global
 ---@field seq integer
@@ -85,7 +87,7 @@ vim.api.nvim_create_autocmd("BufWipeout", {
 
 ---@param mode string|string[]
 ---@param lhs string
----@param handler fun(ctx: multikey.Ctx)
+---@param handler multikey.Handler
 ---@param opts? multikey.Opts
 function M.set(mode, lhs, handler, opts)
   opts = opts or {}
@@ -100,7 +102,9 @@ function M.set(mode, lhs, handler, opts)
 
   -- re-running an ftplugin (:e!) adds the same handler again; harmless since it
   -- shadows its twin, add an id-based replace if the lists ever grow noticeably.
-  for _, m in ipairs(type(mode) == "table" and mode or { mode }) do
+  local modes = type(mode) == "string" and { mode } or mode
+  ---@cast modes string[]
+  for _, m in ipairs(modes) do
     registry[m] = registry[m] or {}
     local entries = registry[m][lhs]
     if not entries then
