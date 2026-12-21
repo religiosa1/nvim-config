@@ -196,8 +196,8 @@ return {
             end, { desc = "Open daily note", nargs = "*" })
           end
 
-          local function codelens_supported(bufnr)
-            for _, c in ipairs(vim.lsp.get_clients { bufnr = bufnr }) do
+          local function codelens_supported(bufn)
+            for _, c in ipairs(vim.lsp.get_clients { bufnr = bufn }) do
               if c.server_capabilities and c.server_capabilities.codeLensProvider then
                 return true
               end
@@ -233,6 +233,12 @@ return {
       require("which-key").add {
         { "<localleader>s", group = "Markdown subtree" },
       }
+      require("util.multikey").set("n", "<CR>", function(ctx)
+        if vim.bo[ctx.buf].filetype ~= "markdown" then
+          return false
+        end
+        return require("util.markdown_links").follow()
+      end, { desc = "Follow markdown link" })
       -- On a heading line M-jk move the subtree (org's M-up/down); >>/<< and M-,/M-. (insert mode
       -- too) change that heading's level only (org's M-left/right; M-hl are taken by tmux).
       -- Elsewhere the usual keys.
@@ -329,6 +335,7 @@ return {
       }
       for _, spec in ipairs(table_keys) do
         local modes, lhs, action = unpack(spec)
+        ---@cast lhs string
         require("util.multikey").set(modes, lhs, function(ctx)
           if not table_ft[vim.bo[ctx.buf].filetype] then
             return false

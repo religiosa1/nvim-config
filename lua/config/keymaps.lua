@@ -67,6 +67,7 @@ if vim.fn.has("nvim-0.13") == 1 then
   -- FIXME: temporary workaround for https://github.com/neovim/neovim/issues/42850
   -- 0.13 drops the modifier when 'langmap' translates a multibyte key, so
   -- <C-ц> mappings never fire. Feed the latin chord instead (<C-ц> -> <C-w>).
+  -- Ctrl only: nvim translates Alt chords itself, and refeeding those kills the mapping it found.
   -- Remove once the issue is fixed.
   vim.on_key(function(_, typed)
     -- terminal mode: leave chords for the program in it
@@ -74,7 +75,7 @@ if vim.fn.has("nvim-0.13") == 1 then
       return
     end
     local mods, char = vim.fn.keytrans(typed):match("^<(%a%-[%a%-]*)(.+)>$")
-    local latin = char and langmap.to_latin(char)
+    local latin = char and mods:find("C-", 1, true) and langmap.to_latin(char)
     if not latin then
       return
     end
