@@ -42,6 +42,11 @@ local function fallback(mode, lhs)
     return map.callback()
   end
   local keys, remap = vim.keycode(lhs), false -- no remap, or we'd recurse into ourselves
+  local alt_key = mode == "i" and lhs:match("^<M%-(.+)>$")
+  if alt_key and not map then
+    -- typed unmapped, insert mode takes <M-x> as <Esc>x; fed it would insert x
+    keys = vim.keycode("<Esc>" .. (#alt_key == 1 and alt_key or "<" .. alt_key .. ">"))
+  end
   if map then
     keys, remap = map.rhs and vim.keycode(map.rhs) or "", map.noremap ~= 1
     if map.expr == 1 then

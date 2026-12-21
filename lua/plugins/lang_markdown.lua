@@ -233,14 +233,26 @@ return {
       require("which-key").add {
         { "<localleader>s", group = "Markdown subtree" },
       }
-      -- M-jk on a heading line: org's M-up/down; elsewhere LazyVim's line move. That one is
-      -- mapped on VeryLazy after this hook runs, schedule past it so multikey falls back to it.
+      -- On a heading line M-jk move the subtree (org's M-up/down); >>/<< and M-,/M-. (insert mode
+      -- too) change that heading's level only (org's M-left/right; M-hl are taken by tmux).
+      -- Elsewhere the usual keys.
+      -- LazyVim maps M-jk on VeryLazy after this hook runs, schedule past it so multikey
+      -- falls back to its line move.
       vim.api.nvim_create_autocmd("User", {
         pattern = "VeryLazy",
         once = true,
         callback = vim.schedule_wrap(function()
-          for lhs, method in pairs { ["<M-j>"] = "move_down", ["<M-k>"] = "move_up" } do
-            require("util.multikey").set("n", lhs, function(ctx)
+          local bindings = {
+            { "n", "<M-j>", "move_down" },
+            { "n", "<M-k>", "move_up" },
+            { "n", ">>", "demote_heading" },
+            { "n", "<<", "promote_heading" },
+            { { "n", "i" }, "<M-.>", "demote_heading" },
+            { { "n", "i" }, "<M-,>", "promote_heading" },
+          }
+          for _, binding in ipairs(bindings) do
+            local mode, lhs, method = unpack(binding)
+            require("util.multikey").set(mode, lhs, function(ctx)
               if vim.bo[ctx.buf].filetype ~= "markdown" then
                 return false
               end
@@ -279,6 +291,8 @@ return {
         -- evil-markdown's gj/gk; j/k still do display lines (LazyVim maps them to native gj/gk)
         { "gj", ms("next_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Next sibling heading" },
         { "gk", ms("prev_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Prev sibling heading" },
+        -- doom's M-RET: org-insert-heading respecting content
+        { "<M-CR>", ms("insert_heading"), mode = { "n", "i" }, ft = "markdown", desc = "Insert heading after subtree" },
         { "<localleader>sm", subtree_hydra, ft = "markdown", desc = "Subtree promote/demote/move mode (hjkl)" },
         { "<localleader>sd", ms("delete"), ft = "markdown", desc = "Delete subtree" },
         {
