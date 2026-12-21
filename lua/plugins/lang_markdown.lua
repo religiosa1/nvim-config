@@ -233,6 +233,26 @@ return {
       require("which-key").add {
         { "<localleader>s", group = "Markdown subtree" },
       }
+      -- M-jk on a heading line: org's M-up/down; elsewhere LazyVim's line move. That one is
+      -- mapped on VeryLazy after this hook runs, schedule past it so multikey falls back to it.
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "VeryLazy",
+        once = true,
+        callback = vim.schedule_wrap(function()
+          for lhs, method in pairs { ["<M-j>"] = "move_down", ["<M-k>"] = "move_up" } do
+            require("util.multikey").set("n", lhs, function(ctx)
+              if vim.bo[ctx.buf].filetype ~= "markdown" then
+                return false
+              end
+              local ms = require("markdown-subtree")
+              if not ms.is_heading() then
+                return false
+              end
+              ms[method]()
+            end, { priority = 10, desc = "Markdown subtree " .. method })
+          end
+        end),
+      })
     end,
     keys = (function()
       local function ms(method, args)
@@ -245,6 +265,9 @@ return {
         { "<localleader>sl", ms("demote"), ft = "markdown", desc = "Demote subtree" },
         { "<localleader>sk", ms("move_up"), ft = "markdown", desc = "Move subtree up" },
         { "<localleader>sj", ms("move_down"), ft = "markdown", desc = "Move subtree down" },
+        -- ]c/[c is any heading here (treesitter-textobjects' class); multicursor jumps stay on ]Q/[Q
+        { "]C", ms("next_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Next sibling heading" },
+        { "[C", ms("prev_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Prev sibling heading" },
         { "<localleader>sm", subtree_hydra, ft = "markdown", desc = "Subtree promote/demote/move mode (hjkl)" },
         { "<localleader>sd", ms("delete"), ft = "markdown", desc = "Delete subtree" },
         {
@@ -257,7 +280,7 @@ return {
         { "<localleader>sR", ms("refile", { scope = "dir" }), ft = "markdown", desc = "Refile subtree in project" },
       }
     end)(),
-    -- see also custom subttree ah/ih textobjects for nvim-mini/mini.ai in lua/markdown-subtree/refile.lua
+    -- see also the subtree ah/ih textobjects for nvim-mini/mini.ai in lua/plugins/override_mini.lua
   },
   {
     "religiosa1/markdown-table.nvim",
@@ -283,11 +306,10 @@ return {
         local modes, lhs, action = unpack(spec)
         require("util.multikey").set(modes, lhs, function(ctx)
           if not table_ft[vim.bo[ctx.buf].filetype] then
-            return ctx.pass()
+            return false
           end
-          local mt = require("markdown-table")
-          if not mt[action](spec.args) then
-            ctx.pass()
+          if not require("markdown-table")[action](spec.args) then
+            return false
           end
         end, { priority = 10, desc = "Markdown table " .. action })
       end

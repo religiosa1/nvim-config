@@ -413,7 +413,7 @@ end
 -- <Tab>: org-style fold cycle on the innermost fold at the cursor, like Emacs:
 -- folded -> children (nested folds closed) -> subtree (all open) -> folded.
 -- Needs csi-u in the terminal/tmux, otherwise <Tab> is <C-i> and this shadows jumplist forward.
--- Multikey, so filetypes can claim <Tab> in their contexts (e.g. markdown tables) and pass otherwise.
+-- Multikey, so filetypes can claim <Tab> in their contexts (e.g. markdown tables) and opt out otherwise.
 multikey.set("n", "<Tab>", function()
   local lnum = vim.fn.line(".")
   if vim.fn.foldlevel(lnum) == 0 then

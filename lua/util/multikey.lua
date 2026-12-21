@@ -1,5 +1,6 @@
--- Emacs-style key dispatch: several handlers share one lhs; each can opt out with
--- ctx.pass() and hand the key to the next one, finally to the key's native action.
+-- Emacs-style key dispatch: several handlers share one lhs; each can opt out by returning
+-- false and hand the key to the next one, finally to the mapping the key had before
+-- multikey took it over, or its native action.
 -- Order: higher priority first; on ties buffer-local before global, then newest first.
 local M = {}
 
@@ -9,16 +10,17 @@ local DEFAULT_PRIORITY = 5
 ---@field mode string
 ---@field lhs string
 ---@field buf integer
----@field pass fun() opt out, let the next handler (or the native key) run
 
 ---@class multikey.Entry
----@field handler fun(ctx: multikey.Ctx)
+---@field handler fun(ctx: multikey.Ctx): false? false opts out
 ---@field priority integer
 ---@field buf? integer nil for global
 ---@field seq integer
 
 ---@type table<string, table<string, multikey.Entry[]>> mode -> lhs -> sorted entries
 local registry = {}
+---@type table<string, table<string, table>> mode -> lhs -> global mapping multikey replaced
+local replaced = {}
 local seq = 0
 
 local function precedes(a, b)
@@ -33,24 +35,27 @@ end
 
 local function fallback(mode, lhs)
   local count = (mode == "n" or mode == "x") and vim.v.count > 0 and tostring(vim.v.count) or ""
-  -- "i": run before any keys already typed ahead; "n": no remap, or we'd recurse into ourselves
-  vim.api.nvim_feedkeys(count .. vim.keycode(lhs), "in", false)
+  local map = replaced[mode][lhs]
+  if map and map.callback and map.expr ~= 1 then
+    return map.callback()
+  end
+  local keys, remap = vim.keycode(lhs), false -- no remap, or we'd recurse into ourselves
+  if map then
+    keys, remap = map.rhs and vim.keycode(map.rhs) or "", map.noremap ~= 1
+    if map.expr == 1 then
+      keys = map.callback and map.callback() or vim.api.nvim_eval(map.rhs)
+      keys = map.replace_keycodes == 1 and vim.keycode(keys) or keys
+    end
+  end
+  -- "i": run before any keys already typed ahead
+  vim.api.nvim_feedkeys(count .. keys, remap and "im" or "in", false)
 end
 
 local function dispatch(mode, lhs)
   local buf = vim.api.nvim_get_current_buf()
   for _, entry in ipairs(registry[mode][lhs]) do
     if entry.buf == nil or entry.buf == buf then
-      local passed = false
-      entry.handler {
-        mode = mode,
-        lhs = lhs,
-        buf = buf,
-        pass = function()
-          passed = true
-        end,
-      }
-      if not passed then
+      if entry.handler { mode = mode, lhs = lhs, buf = buf } ~= false then
         return
       end
     end
@@ -101,6 +106,12 @@ function M.set(mode, lhs, handler, opts)
     if not entries then
       entries = {}
       registry[m][lhs] = entries
+      replaced[m] = replaced[m] or {}
+      for _, map in ipairs(vim.api.nvim_get_keymap(m)) do
+        if vim.fn.keytrans(vim.keycode(map.lhs)) == lhs then
+          replaced[m][lhs] = map
+        end
+      end
       vim.keymap.set(m, lhs, function()
         dispatch(m, lhs)
       end, { desc = opts.desc or ("Multikey " .. lhs) })
