@@ -260,14 +260,25 @@ return {
           require("markdown-subtree")[method](args)
         end
       end
+      local function heading(method)
+        return function()
+          require("nvim-treesitter-textobjects.move")[method]("@class.outer", "textobjects")
+        end
+      end
       return {
         { "<localleader>sh", ms("promote"), ft = "markdown", desc = "Promote subtree" },
         { "<localleader>sl", ms("demote"), ft = "markdown", desc = "Demote subtree" },
         { "<localleader>sk", ms("move_up"), ft = "markdown", desc = "Move subtree up" },
         { "<localleader>sj", ms("move_down"), ft = "markdown", desc = "Move subtree down" },
         -- ]c/[c is any heading here (treesitter-textobjects' class); multicursor jumps stay on ]Q/[Q
+        -- ]h/[h as in doom markdown; git hunks moved to ]g/[g
+        { "]h", heading("goto_next_start"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Next heading" },
+        { "[h", heading("goto_previous_start"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Prev heading" },
         { "]C", ms("next_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Next sibling heading" },
         { "[C", ms("prev_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Prev sibling heading" },
+        -- evil-markdown's gj/gk; j/k still do display lines (LazyVim maps them to native gj/gk)
+        { "gj", ms("next_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Next sibling heading" },
+        { "gk", ms("prev_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Prev sibling heading" },
         { "<localleader>sm", subtree_hydra, ft = "markdown", desc = "Subtree promote/demote/move mode (hjkl)" },
         { "<localleader>sd", ms("delete"), ft = "markdown", desc = "Delete subtree" },
         {

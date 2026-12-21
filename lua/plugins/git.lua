@@ -90,21 +90,21 @@ return {
         -- added/deleted files: single window instead of a half-empty diff
         one_sided_layout = "raw",
       },
-      -- adding ]h to the existing ]c for consistency
+      -- adding ]g to the existing ]c, same as gitsigns hunk nav
       keymaps = {
         view = {
           { "n", "<esc><esc>", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
           { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
-          { "n", "]h", "]c", { desc = "Next diff hunk" } },
-          { "n", "[h", "[c", { desc = "Prev diff hunk" } },
+          { "n", "]g", "]c", { desc = "Next diff hunk" } },
+          { "n", "[g", "[c", { desc = "Prev diff hunk" } },
           -- Synced mouse-wheel scroll is handled by global maps in the hooks
           -- below (needs to fire over unfocused windows, so can't be buffer-local).
         },
         file_panel = {
           { "n", "<esc><esc>", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
           { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
-          { "n", "]h", "]c", { desc = "Next diff hunk" } },
-          { "n", "[h", "[c", { desc = "Prev diff hunk" } },
+          { "n", "]g", "]c", { desc = "Next diff hunk" } },
+          { "n", "[g", "[c", { desc = "Prev diff hunk" } },
           -- fold/unfold without switching focus to diff view
           { "n", "zr", diffViewCmd("normal! zr"), { desc = "Open all folds in diff" } },
           { "n", "zR", diffViewCmd("normal! zR"), { desc = "Open all level folds in diff" } },

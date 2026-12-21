@@ -2,6 +2,7 @@
 local target = "all"
 
 -- gitsigns with some of the keybindings overwritten + ability to go over staged hunks
+-- hunk nav lives on ]g/[g (git), so ]h/[h stay free for headings, as in doom markdown
 return {
   "lewis6991/gitsigns.nvim",
   event = "LazyFile",
@@ -15,7 +16,7 @@ return {
       end
 
       -- stylua: ignore start
-      map("n", "]h", function()
+      map("n", "]g", function()
         if vim.wo.diff then
           vim.cmd.normal({ "]c", bang = true })
         else
@@ -23,7 +24,7 @@ return {
         end
       end, "Next Hunk")
 
-      map("n", "[h", function()
+      map("n", "[g", function()
         if vim.wo.diff then
           vim.cmd.normal({ "[c", bang = true })
         else
@@ -40,8 +41,8 @@ return {
         vim.notify(target, vim.log.levels.INFO, { title = "Git Hunks navigation" })
       end, "Toggle hunks nav type")
 
-      map("n", "]H", function() gs.nav_hunk("last", { target = "all" }) end, "Last Hunk")
-      map("n", "[H", function() gs.nav_hunk("first", { target = "all" }) end, "First Hunk")
+      map("n", "]G", function() gs.nav_hunk("last", { target = "all" }) end, "Last Hunk")
+      map("n", "[G", function() gs.nav_hunk("first", { target = "all" }) end, "First Hunk")
       map({ "n", "x" }, "<leader>ghs", ":Gitsigns stage_hunk<CR>", "Stage Hunk")
       map({ "n", "x" }, "<leader>ghr", ":Gitsigns reset_hunk<CR>", "Reset Hunk")
       -- default is ghS
