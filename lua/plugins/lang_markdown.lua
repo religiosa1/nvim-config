@@ -311,7 +311,7 @@ return {
         { "<localleader>sR", ms("refile", { scope = "dir" }), ft = "markdown", desc = "Refile subtree in project" },
       }
     end)(),
-    -- see also the subtree ah/ih textobjects for nvim-mini/mini.ai in lua/plugins/override_mini.lua
+    -- see also the subtree aR/iR textobjects for nvim-mini/mini.ai in lua/plugins/override_mini.lua
   },
   {
     "religiosa1/markdown-table.nvim",

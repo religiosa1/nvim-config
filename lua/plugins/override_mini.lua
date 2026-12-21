@@ -112,7 +112,7 @@ return {
         return regions
       end
       -- markdown heading subtree, "i" is its body
-      opts.custom_textobjects.h = function(ai_type)
+      opts.custom_textobjects.R = function(ai_type)
         if vim.bo.filetype ~= "markdown" or not package.loaded["markdown-subtree"] then
           return {}
         end
@@ -154,8 +154,8 @@ return {
           { "ij", desc = "generic <...> contents" },
           { "aO", desc = "markdown code block with fences" },
           { "iO", desc = "markdown code block contents" },
-          { "ah", desc = "markdown subtree" },
-          { "ih", desc = "markdown subtree body" },
+          { "aR", desc = "markdown subtree" },
+          { "iR", desc = "markdown subtree body" },
         },
       })
     end,
