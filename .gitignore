@@ -28,3 +28,4 @@ plugin/after/transparency.lua
 
 # Machine-local overrides
 lua/plugins/codecompanion_local.lua
+/lua/plugins/aether-kanagawa.lua
