@@ -1,31 +1,135 @@
 -- Clean up CLI drawboxes in markdown: tables drawn by claude or duckdb.
 -- Plain config, not a plugin spec: creating the command is cheap and its body
 -- only runs on invocation, so there's nothing to lazy-load.
+-- Box-drawing chars (U+2500 block) are all 3 bytes in UTF-8, so the first 3
+-- bytes of a trimmed line tell what kind of box line it is.
+local BORDER_STARTS = { ["┌"] = true, ["├"] = true, ["└"] = true }
+
+-- "border", "row", or nil for a line that isn't part of a box table.
+local function box_line_kind(line)
+  local head = vim.trim(line):sub(1, 3)
+  if head == "│" then
+    return "row"
+  elseif BORDER_STARTS[head] then
+    return "border"
+  end
+end
+
+-- Trimmed cell texts of a `│ a │ b │` line, with `|` escaped for markdown.
+local function box_cells(line)
+  local parts = vim.split(vim.trim(line), "│", { plain = true })
+  local cells = {}
+  for i = 2, #parts - 1 do
+    cells[#cells + 1] = (vim.trim(parts[i]):gsub("|", "\\|"))
+  end
+  return cells
+end
+
+-- Join the physical lines of one wrapped row column by column.
+local function merge_lines(lines)
+  local row, ncols = {}, 0
+  for _, cells in ipairs(lines) do
+    ncols = math.max(ncols, #cells)
+    for c, text in ipairs(cells) do
+      if text ~= "" then
+        row[c] = row[c] and (row[c] .. " " .. text) or text
+      end
+    end
+  end
+  for c = 1, ncols do
+    row[c] = row[c] or ""
+  end
+  return row
+end
+
+-- Lines of one box table -> lines of an aligned markdown table.
+local function box_to_markdown(lines)
+  -- Border lines split content lines into groups.
+  local groups, group = {}, {}
+  for _, line in ipairs(lines) do
+    if box_line_kind(line) == "border" then
+      if #group > 0 then
+        groups[#groups + 1] = group
+        group = {}
+      end
+    else
+      group[#group + 1] = box_cells(line)
+    end
+  end
+  if #group > 0 then
+    groups[#groups + 1] = group
+  end
+  if #groups == 0 then
+    return {}
+  end
+
+  -- Claude separates every row, so each group is one row wrapped over several
+  -- lines. With a header separator only (duckdb), body lines are rows of their
+  -- own, while the header group still merges (duckdb puts column types on a
+  -- second header line).
+  local rows = {}
+  for i, g in ipairs(groups) do
+    if #groups >= 3 or (i == 1 and #groups == 2) then
+      rows[#rows + 1] = merge_lines(g)
+    else
+      for _, cells in ipairs(g) do
+        rows[#rows + 1] = merge_lines { cells }
+      end
+    end
+  end
+
+  local ncols = 0
+  for _, r in ipairs(rows) do
+    ncols = math.max(ncols, #r)
+  end
+  local widths = {}
+  for c = 1, ncols do
+    widths[c] = 1
+    for _, r in ipairs(rows) do
+      widths[c] = math.max(widths[c], vim.fn.strdisplaywidth(r[c] or ""))
+    end
+  end
+
+  local indent = lines[1]:match("^%s*")
+  local function md_row(cells)
+    local parts = {}
+    for c = 1, ncols do
+      local text = cells[c] or ""
+      parts[c] = " " .. text .. string.rep(" ", widths[c] - vim.fn.strdisplaywidth(text)) .. " "
+    end
+    return indent .. "|" .. table.concat(parts, "|") .. "|"
+  end
+
+  local dashes = {}
+  for c = 1, ncols do
+    dashes[c] = string.rep("-", widths[c] + 2)
+  end
+  local out = { md_row(rows[1]), indent .. "|" .. table.concat(dashes, "|") .. "|" }
+  for i = 2, #rows do
+    out[#out + 1] = md_row(rows[i])
+  end
+  return out
+end
+
+-- Box tables in range -> markdown tables; other lines are kept as they are.
 vim.api.nvim_create_user_command("MarkdownTableFromBox", function(opts)
-  -- Delete table top and bottom borders first
-  vim.cmd(opts.line1 .. "," .. opts.line2 .. [[ g/\s*[┌└][─┬┴]*[┐┘]/d _]])
-  -- Re-clamp range since deletions may have shifted/shrunk it
-  local last = vim.fn.line("$")
-  local l1 = math.min(opts.line1, last)
-  local l2 = math.min(opts.line2, last)
-
-  if l1 > l2 then
-    return
+  local lines = vim.api.nvim_buf_get_lines(0, opts.line1 - 1, opts.line2, false)
+  local out, table_lines = {}, {}
+  local function flush_table()
+    vim.list_extend(out, box_to_markdown(table_lines))
+    table_lines = {}
   end
-  local range = l1 .. "," .. l2
-  vim.cmd(range .. [[ s/[├┼┤│]/|/g ]])
-  vim.cmd(range .. [[ s/─/-/g ]])
-
-  local search_pattern = [[^\s*|\(-*|\)\+\s*$]]
-  -- move cursor to the start of the range, so search will work
-  vim.fn.cursor(l1, 1)
-  local first_match = vim.fn.search(search_pattern, "n", l2)
-
-  if first_match > 0 and first_match < l2 then
-    range = (first_match + 1) .. "," .. l2
-    vim.cmd(range .. "g/" .. search_pattern .. "/d _")
+  for _, line in ipairs(lines) do
+    if box_line_kind(line) then
+      table_lines[#table_lines + 1] = line
+    else
+      flush_table()
+      out[#out + 1] = line
+    end
   end
-end, { range = true, desc = "Remove box-drawing chars" })
+  flush_table()
+  vim.api.nvim_buf_set_lines(0, opts.line1 - 1, opts.line2, false, out)
+end, { range = true, desc = "Box-drawing table -> markdown table" })
 
 -- Split a markdown table row into trimmed cells, dropping the outer pipes.
 -- does not handle escaped `\|` inside cells
