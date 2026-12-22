@@ -126,6 +126,15 @@ return {
         file_history_panel = {
           { "n", "<esc><esc>", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
           { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close diffview" } },
+          -- same as default <C-A-d>; wrapped since diffview isn't on rtp when opts are parsed
+          {
+            "n",
+            "<localleader>d",
+            function()
+              require("diffview.actions").open_in_diffview()
+            end,
+            { desc = "Open commit vs its parent in diffview" },
+          },
         },
       },
       hooks = {
