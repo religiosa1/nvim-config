@@ -225,7 +225,7 @@ return {
   {
     "religiosa1/markdown-subtree.nvim",
     -- dev = true,
-    -- dir = "~/Projects/markdown-subtree.nvim",
+    dir = "~/Projects/markdown-subtree.nvim",
     lazy = true,
     ft = { "markdown" },
     opts = {},
@@ -316,22 +316,41 @@ return {
   {
     "religiosa1/markdown-table.nvim",
     -- dev = true,
-    -- dir = "~/Projects/markdown-table.nvim",
+    dir = "~/Projects/markdown-table.nvim",
     lazy = true,
     ft = { "markdown", "text", "plaintext" },
     opts = {
       align = { on_insert_leave = true },
     },
+    config = function(_, opts)
+      local mt = require("markdown-table")
+      mt.setup(opts)
+      -- global and buffer-local, like LazyVim's <leader>uf/uF autoformat toggles
+      for _, scope in ipairs { { "g", "<localleader>bu", "" }, { "b", "<localleader>bU", " (buffer)" } } do
+        local var, lhs, suffix = unpack(scope)
+        Snacks.toggle({
+          name = "Table auto-align" .. suffix,
+          get = function()
+            return mt.auto_align_enabled()
+          end,
+          set = function(state)
+            vim[var].markdown_table_auto_align = state
+          end,
+        }):map(lhs)
+      end
+    end,
     init = function()
       local table_ft = { markdown = true, text = true, plaintext = true }
       -- { modes, lhs, markdown-table action }; the key is handed on when the action didn't act
       -- (not in a table), down to the <Tab> fold cycle, mini.pairs <CR>, plain o/O
+      -- with auto-align off, nav keys only move the cursor, leaving the text alone,
+      -- and edit keys fall back to their usual action
       local table_keys = {
-        { { "n", "i" }, "<Tab>", "next_cell" },
-        { { "n", "i" }, "<S-Tab>", "prev_cell" },
-        { "i", "<CR>", "next_row" },
-        { "n", "o", "insert_row", args = { insert = true } },
-        { "n", "O", "insert_row", args = { position = "before", insert = true } },
+        { { "n", "i" }, "<Tab>", "next_cell", nav = true },
+        { { "n", "i" }, "<S-Tab>", "prev_cell", nav = true },
+        { "i", "<CR>", "next_row", nav = true },
+        { "n", "o", "insert_row", args = { insert = true }, edit = true },
+        { "n", "O", "insert_row", args = { position = "before", insert = true }, edit = true },
       }
       for _, spec in ipairs(table_keys) do
         local modes, lhs, action = unpack(spec)
@@ -340,7 +359,13 @@ return {
           if not table_ft[vim.bo[ctx.buf].filetype] then
             return false
           end
-          if not require("markdown-table")[action](spec.args) then
+          local mt = require("markdown-table")
+          local align = mt.auto_align_enabled(ctx.buf)
+          if spec.edit and not align then
+            return false
+          end
+          local args = spec.nav and { align = align } or spec.args
+          if not mt[action](args) then
             return false
           end
         end, { priority = 10, desc = "Markdown table " .. action })
@@ -354,212 +379,136 @@ return {
         { "<localleader>bs", group = "md table sort" },
       }
     end,
-    keys = {
-      {
-        "<localleader>bt",
-        function()
-          require("markdown-table").create_table()
-        end,
-        mode = { "n" },
-        desc = "Create a markdown table",
-      },
-      {
-        "<localleader>bdc",
-        function()
-          require("markdown-table").delete_column { to_reg = true }
-        end,
-        mode = { "n", "x" },
-        desc = "Delete a markdown table column",
-      },
-      {
-        "<localleader>bxc",
-        function()
-          require("markdown-table").delete_column()
-        end,
-        mode = { "n", "x" },
-        desc = "Delete a markdown table column into a black hole",
-      },
-      {
-        "<localleader>biC",
-        function()
-          require("markdown-table").paste_column { paste_mode = "before" }
-        end,
-        mode = { "n" },
-        desc = "Insert a markdown table column before",
-      },
-      {
-        "<localleader>bic",
-        function()
-          require("markdown-table").paste_column { paste_mode = "after" }
-        end,
-        "<Plug>(MarkdownTableAddColumnAfter)",
-        mode = { "n" },
-        desc = "Add a markdown table column after",
-      },
-      {
-        "<localleader>biR",
-        function()
-          require("markdown-table").insert_row { position = "before" }
-        end,
-        mode = { "n" },
-        desc = "Insert a markdown table row before",
-      },
-      {
-        "<localleader>bir",
-        function()
-          require("markdown-table").insert_row { position = "after" }
-        end,
-        mode = { "n" },
-        desc = "Insert a markdown table row after",
-      },
-      {
-        "<localleader>bP",
-        function()
-          require("markdown-table").paste_column { paste_mode = "before", from_reg = true }
-        end,
-        mode = { "n" },
-        desc = "Paste a markdown table column before",
-      },
-      {
-        "<localleader>bp",
-        function()
-          require("markdown-table").paste_column { paste_mode = "after", from_reg = true }
-        end,
-        mode = { "n" },
-        desc = "Paste a markdown table column after",
-      },
-      {
-        "<localleader>by",
-        function()
-          require("markdown-table").yank_converted { direction = "to_tsv", notify = true }
-        end,
-        mode = { "n", "x" },
-        desc = "Yank TSV representation",
-      },
-      {
-        "<localleader>bY",
-        function()
-          require("markdown-table").yank_converted {
-            direction = "to_tsv",
-            notify = true,
-            skip_header = true,
-          }
-        end,
-        mode = { "n", "x" },
-        desc = "Yank TSV without header",
-      },
-      {
-        "<localleader>bsa",
-        function()
-          require("markdown-table").sort { method = "alpha" }
-        end,
-        mode = { "n", "x" },
-        desc = "Sort column ALPHA",
-      },
-      {
-        "<localleader>bsA",
-        function()
-          require("markdown-table").sort { method = "alpha", reverse = true }
-        end,
-        mode = { "n", "x" },
-        desc = "Sort column REV ALPHA",
-      },
-      {
-        "<localleader>bsn",
-        function()
-          require("markdown-table").sort { method = "numeric" }
-        end,
-        mode = { "n", "x" },
-        desc = "Sort column NUMERIC",
-      },
-      {
-        "<localleader>bsN",
-        function()
-          require("markdown-table").sort { method = "numeric", reverse = true }
-        end,
-        mode = { "n", "x" },
-        desc = "Sort column REV NUMERIC",
-      },
-      {
-        "<localleader>bst",
-        function()
-          require("markdown-table").sort { method = "time" }
-        end,
-        mode = { "n", "x" },
-        desc = "Sort column TIME",
-      },
-      {
-        "<localleader>bsT",
-        function()
-          require("markdown-table").sort { method = "time", reverse = true }
-        end,
-        mode = { "n", "x" },
-        desc = "Sort column REV TIME",
-      },
-      {
-        "<localleader>bb",
-        function()
-          require("markdown-table").blank_cell()
-        end,
-        mode = { "n", "x" },
-        desc = "Blank cell",
-      },
-      {
-        "<localleader>bm",
-        function()
-          table_hydra("Move row/column", function(mt, dir)
-            if dir == "up" or dir == "down" then
-              return mt.move_row(dir)
-            end
-            return mt.move_column(dir)
-          end)
-        end,
-        mode = { "n" },
-        desc = "Move row/column mode (hjkl)",
-      },
-      {
-        "<localleader>bM",
-        function()
-          -- carry the cell: the table ends up with just origin and target swapped
-          local carry = {} -- shared by every move of this session
-          table_hydra("Move cell", function(mt, dir)
-            return mt.move_cell(dir, carry)
-          end)
-        end,
-        mode = { "n" },
-        desc = "Move cell mode (hjkl)",
-      },
-      {
-        "<localleader>bii",
-        function()
-          -- org's M-S-arrows, M-J/M-L in Doom, but in all four directions
-          table_hydra("Insert row/column", function(mt, dir)
-            if dir == "up" or dir == "down" then
-              return mt.insert_row { position = dir == "up" and "before" or "after", keep_cursor = true }
-            end
-            return mt.paste_column { paste_mode = dir == "left" and "before" or "after", keep_cursor = true }
-          end)
-        end,
-        mode = { "n" },
-        desc = "Insert row/column mode (hjkl)",
-      },
-      {
-        "<localleader>ba",
-        function()
-          require("markdown-table").align()
-        end,
-        mode = { "n" },
-        desc = "Align table",
-      },
-      -- this is not exactly how it's done in emacs, they have create-or-convert
-      {
-        "<localleader>bc",
-        function()
-          require("markdown-table").convert_table()
-        end,
-        mode = { "n", "x" },
-        desc = "Toggle between TSV and a markdown table",
-      },
-    },
+    keys = (function()
+      local function mt(method, args)
+        return function()
+          require("markdown-table")[method](args)
+        end
+      end
+      local nx = { "n", "x" }
+      return {
+        { "<localleader>bt", mt("create_table"), desc = "Create a markdown table" },
+        {
+          "<localleader>bdc",
+          mt("delete_column", { to_reg = true }),
+          mode = nx,
+          desc = "Delete a markdown table column",
+        },
+        {
+          "<localleader>bxc",
+          mt("delete_column"),
+          mode = nx,
+          desc = "Delete a markdown table column into a black hole",
+        },
+        {
+          "<localleader>biC",
+          mt("paste_column", { paste_mode = "before" }),
+          desc = "Insert a markdown table column before",
+        },
+        {
+          "<localleader>bic",
+          mt("paste_column", { paste_mode = "after" }),
+          desc = "Add a markdown table column after",
+        },
+        { "<localleader>biR", mt("insert_row", { position = "before" }), desc = "Insert a markdown table row before" },
+        { "<localleader>bir", mt("insert_row", { position = "after" }), desc = "Insert a markdown table row after" },
+        {
+          "<localleader>bP",
+          mt("paste_column", { paste_mode = "before", from_reg = true }),
+          desc = "Paste a markdown table column before",
+        },
+        {
+          "<localleader>bp",
+          mt("paste_column", { paste_mode = "after", from_reg = true }),
+          desc = "Paste a markdown table column after",
+        },
+        {
+          "<localleader>by",
+          mt("yank_converted", { direction = "to_tsv" }),
+          mode = nx,
+          desc = "Yank TSV representation",
+        },
+        {
+          "<localleader>bY",
+          mt("yank_converted", { direction = "to_tsv", skip_header = true }),
+          mode = nx,
+          desc = "Yank TSV without header",
+        },
+        { "<localleader>bsa", mt("sort", { method = "alpha" }), mode = nx, desc = "Sort column ALPHA" },
+        {
+          "<localleader>bsA",
+          mt("sort", { method = "alpha", reverse = true }),
+          mode = nx,
+          desc = "Sort column REV ALPHA",
+        },
+        { "<localleader>bsn", mt("sort", { method = "numeric" }), mode = nx, desc = "Sort column NUMERIC" },
+        {
+          "<localleader>bsN",
+          mt("sort", { method = "numeric", reverse = true }),
+          mode = nx,
+          desc = "Sort column REV NUMERIC",
+        },
+        { "<localleader>bst", mt("sort", { method = "time" }), mode = nx, desc = "Sort column TIME" },
+        {
+          "<localleader>bsT",
+          mt("sort", { method = "time", reverse = true }),
+          mode = nx,
+          desc = "Sort column REV TIME",
+        },
+        { "<localleader>bb", mt("blank_cell"), mode = nx, desc = "Blank cell" },
+        {
+          "<localleader>bm",
+          function()
+            table_hydra("Move row/column", function(mt, dir)
+              if dir == "up" or dir == "down" then
+                return mt.move_row(dir)
+              end
+              return mt.move_column(dir)
+            end)
+          end,
+          desc = "Move row/column mode (hjkl)",
+        },
+        {
+          "<localleader>bM",
+          function()
+            -- carry the cell: the table ends up with just origin and target swapped
+            local carry = {} -- shared by every move of this session
+            table_hydra("Move cell", function(mt, dir)
+              return mt.move_cell(dir, carry)
+            end)
+          end,
+          desc = "Move cell mode (hjkl)",
+        },
+        {
+          "<localleader>bii",
+          function()
+            -- org's M-S-arrows, M-J/M-L in Doom, but in all four directions
+            table_hydra("Insert row/column", function(mt, dir)
+              if dir == "up" or dir == "down" then
+                return mt.insert_row { position = dir == "up" and "before" or "after", keep_cursor = true }
+              end
+              return mt.paste_column { paste_mode = dir == "left" and "before" or "after", keep_cursor = true }
+            end)
+          end,
+          desc = "Insert row/column mode (hjkl)",
+        },
+        { "<localleader>ba", mt("align"), desc = "Align table" },
+        -- box tables drawn by claude or duckdb
+        {
+          "<localleader>bj",
+          mt("convert_table", { direction = "to_markdown" }),
+          mode = nx,
+          desc = "Box-drawing table to markdown",
+        },
+        {
+          "<localleader>bJ",
+          mt("convert_table", { direction = "to_box" }),
+          mode = nx,
+          desc = "Markdown table to box-drawing table",
+        },
+        -- this is not exactly how it's done in emacs, they have create-or-convert
+        { "<localleader>bc", mt("convert_table"), mode = nx, desc = "Toggle between TSV and a markdown table" },
+      }
+    end)(),
   },
 }
