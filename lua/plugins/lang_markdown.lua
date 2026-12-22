@@ -225,7 +225,7 @@ return {
   {
     "religiosa1/markdown-subtree.nvim",
     -- dev = true,
-    dir = "~/Projects/markdown-subtree.nvim",
+    -- dir = "~/Projects/markdown-subtree.nvim",
     lazy = true,
     ft = { "markdown" },
     opts = {},
@@ -316,7 +316,7 @@ return {
   {
     "religiosa1/markdown-table.nvim",
     -- dev = true,
-    dir = "~/Projects/markdown-table.nvim",
+    -- dir = "~/Projects/markdown-table.nvim",
     lazy = true,
     ft = { "markdown", "text", "plaintext" },
     opts = {
