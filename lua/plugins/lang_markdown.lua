@@ -399,6 +399,7 @@ return {
         { "<localleader>bd", group = "md table delete" },
         { "<localleader>bx", group = "md table delete into _" },
         { "<localleader>bs", group = "md table sort" },
+        { "<localleader>be", group = "md table export" },
       }
     end,
     keys = (function()
@@ -409,7 +410,6 @@ return {
       end
       local nx = { "n", "x" }
       return {
-        { "<localleader>bt", mt("create_table"), desc = "Create a markdown table" },
         {
           "<localleader>bdc",
           mt("delete_column", { to_reg = true }),
@@ -515,21 +515,29 @@ return {
           desc = "Insert row/column mode (hjkl)",
         },
         { "<localleader>ba", mt("align"), desc = "Align table" },
-        -- box tables drawn by claude or duckdb
-        {
-          "<localleader>bj",
-          mt("convert_table", { direction = "to_markdown" }),
-          mode = nx,
-          desc = "Box-drawing table to markdown",
-        },
+        -- as in doom: convert the selection, or create a table without one
+        { "<localleader>bc", mt("create_or_convert"), mode = nx, desc = "Create or convert to a markdown table" },
+        -- no selection needed: paste a TSV, CSV or a box table drawn by claude or duckdb, then convert
+        { "<localleader>bj", mt("convert_under_cursor"), mode = nx, desc = "Convert table under cursor" },
         {
           "<localleader>bJ",
+          mt("convert_under_cursor", { blank_header = true }),
+          mode = nx,
+          desc = "Convert table under cursor, blank header",
+        },
+        { "<localleader>bet", mt("convert_table", { direction = "to_tsv" }), mode = nx, desc = "Table to TSV" },
+        {
+          "<localleader>beT",
+          mt("convert_table", { direction = "to_tsv", skip_header = true }),
+          mode = nx,
+          desc = "Table to TSV without header",
+        },
+        {
+          "<localleader>beb",
           mt("convert_table", { direction = "to_box" }),
           mode = nx,
-          desc = "Markdown table to box-drawing table",
+          desc = "Table to box-drawing table",
         },
-        -- this is not exactly how it's done in emacs, they have create-or-convert
-        { "<localleader>bc", mt("convert_table"), mode = nx, desc = "Toggle between TSV and a markdown table" },
       }
     end)(),
   },
