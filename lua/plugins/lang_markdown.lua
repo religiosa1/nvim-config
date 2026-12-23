@@ -67,6 +67,12 @@ local function subtree_hydra()
   end)
 end
 
+-- insert mode has no count of its own, v:count1 may be stale there
+---@param ctx multikey.Ctx
+local function get_count(ctx)
+  return ctx.mode == "n" and vim.v.count1 or 1
+end
+
 return {
   -- don't forget to install lang.markdown from lazy-extras for render-markdown.nvim and toc
   -- also prettier for formatter
@@ -239,6 +245,15 @@ return {
         end
         return require("util.markdown_links").follow()
       end, { desc = "Follow markdown link" })
+      -- doom's C-RET / C-S-RET; in tables markdown-table's handler below takes them
+      for lhs, direction in pairs { ["<C-CR>"] = "below", ["<C-S-CR>"] = "above" } do
+        require("util.multikey").set({ "n", "i" }, lhs, function(ctx)
+          if vim.bo[ctx.buf].filetype ~= "markdown" then
+            return false
+          end
+          return require("util.markdown_lists").insert_item(direction, get_count(ctx))
+        end, { desc = "Insert markdown list item " .. direction })
+      end
       -- On a heading line M-jk move the subtree (org's M-up/down); >>/<< and M-,/M-. (insert mode
       -- too) change that heading's level only (org's M-left/right; M-hl are taken by tmux).
       -- Elsewhere the usual keys.
@@ -351,6 +366,9 @@ return {
         { "i", "<CR>", "next_row", nav = true },
         { "n", "o", "insert_row", args = { insert = true }, edit = true },
         { "n", "O", "insert_row", args = { position = "before", insert = true }, edit = true },
+        -- not `edit`: there's no usual action to fall back to
+        { { "n", "i" }, "<C-CR>", "insert_row", args = { insert = true }, count = true },
+        { { "n", "i" }, "<C-S-CR>", "insert_row", args = { position = "before", insert = true }, count = true },
       }
       for _, spec in ipairs(table_keys) do
         local modes, lhs, action = unpack(spec)
@@ -365,8 +383,12 @@ return {
             return false
           end
           local args = spec.nav and { align = align } or spec.args
+          local count = spec.count and get_count(ctx) or 1
           if not mt[action](args) then
             return false
+          end
+          for _ = 2, count do
+            mt[action](args)
           end
         end, { priority = 10, desc = "Markdown table " .. action })
       end
