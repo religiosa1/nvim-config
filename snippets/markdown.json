@@ -1,0 +1,11 @@
+{
+	"code block": {
+		"prefix": ["<s"],
+		"description": "Code block",
+		"body": [
+			"```$1",
+			"$2",
+			"```"
+		]
+  }
+}
