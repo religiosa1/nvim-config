@@ -254,6 +254,24 @@ return {
           return require("util.markdown_lists").insert_item(direction, get_count(ctx))
         end, { desc = "Insert markdown list item " .. direction })
       end
+      -- doom's M-RET: a list item in lists, else org-insert-heading respecting content
+      require("util.multikey").set({ "n", "i" }, "<M-CR>", function(ctx)
+        if vim.bo[ctx.buf].filetype ~= "markdown" then
+          return false
+        end
+        if require("util.markdown_lists").insert_item_at_cursor(get_count(ctx)) == false then
+          require("markdown-subtree").insert_heading()
+        end
+      end, { desc = "Insert markdown list item or heading" })
+      -- org's M-left/right on list items; on headings the subtree handlers below come first
+      for lhs, direction in pairs { ["<M-.>"] = "indent", ["<M-,>"] = "outdent" } do
+        require("util.multikey").set({ "n", "i" }, lhs, function(ctx)
+          if vim.bo[ctx.buf].filetype ~= "markdown" then
+            return false
+          end
+          return require("util.markdown_lists").change_level(direction)
+        end, { desc = "Markdown heading or list item " .. direction })
+      end
       -- On a heading line M-jk move the subtree (org's M-up/down); >>/<< and M-,/M-. (insert mode
       -- too) change that heading's level only (org's M-left/right; M-hl are taken by tmux).
       -- Elsewhere the usual keys.
@@ -312,8 +330,6 @@ return {
         -- evil-markdown's gj/gk; j/k still do display lines (LazyVim maps them to native gj/gk)
         { "gj", ms("next_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Next sibling heading" },
         { "gk", ms("prev_sibling"), mode = { "n", "x", "o" }, ft = "markdown", desc = "Prev sibling heading" },
-        -- doom's M-RET: org-insert-heading respecting content
-        { "<M-CR>", ms("insert_heading"), mode = { "n", "i" }, ft = "markdown", desc = "Insert heading after subtree" },
         { "<localleader>sm", subtree_hydra, ft = "markdown", desc = "Subtree promote/demote/move mode (hjkl)" },
         { "<localleader>sd", ms("delete"), ft = "markdown", desc = "Delete subtree" },
         {
