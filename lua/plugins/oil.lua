@@ -1,6 +1,8 @@
 -- I mostly use oil as a netrw replacement for now. The main file explorer is mini.files now.
 
 local FileUtils = require("util.files")
+local ShellOutput = require("util.shell_output")
+
 local function float_only_close()
   local is_float = vim.api.nvim_win_get_config(0).relative ~= ""
   if is_float then
@@ -34,6 +36,129 @@ local function get_selection_path()
     error("No file or directory selected")
   end
   return dir .. entry.name
+end
+
+---Run shell commands in the background one after another, then show their combined output
+---and refresh the oil listing.
+---@param commands string[]
+---@param dir string
+---@param oil_buf integer
+local function run_shell_commands(commands, dir, oil_buf)
+  -- shared by stdout and stderr to keep them in the order of arrival
+  local chunks = {}
+  local function collect(_, data)
+    table.insert(chunks, data)
+  end
+  local failures = {}
+
+  local function finish()
+    ShellOutput.show(table.concat(chunks))
+    if #failures > 0 then
+      vim.notify("Command failed\n" .. table.concat(failures, "\n"), vim.log.levels.ERROR)
+    end
+    -- re-rendering would discard unsaved edits
+    if vim.api.nvim_buf_is_loaded(oil_buf) and not vim.bo[oil_buf].modified then
+      require("oil.view").render_buffer_async(oil_buf, {})
+    end
+  end
+
+  -- TODO: no way to cancel a running command or to see its output before it ends (e.g. `tail -f`)
+  local function run(index)
+    local command = commands[index]
+    if not command then
+      finish()
+      return
+    end
+    vim.system(
+      { vim.o.shell, vim.o.shellcmdflag, command },
+      { cwd = dir, stdout = collect, stderr = collect },
+      vim.schedule_wrap(function(result)
+        if result.code ~= 0 or result.signal ~= 0 then
+          local status = result.signal ~= 0 and ("signal " .. result.signal) or ("exit code " .. result.code)
+          table.insert(failures, status .. ": " .. command)
+        end
+        run(index + 1)
+      end)
+    )
+  end
+  run(1)
+end
+
+---Split off trailing ";" and "&", keeping an escaped one (`find -exec ... \;`) in the command.
+---@param input string
+---@return string command
+---@return string terminator
+local function split_terminator(input)
+  local command, terminator = input:match("^%s*(.-)([%s;&]*)$")
+  if vim.endswith(command, "\\") then
+    command, terminator = command .. terminator:sub(1, 1), terminator:sub(2)
+  end
+  return command, terminator
+end
+
+---Put files in place of standalone "*" and "?", or at the end if there are none.
+---@param command string
+---@param files string
+---@return string
+local function insert_files(command, files)
+  -- padded, so that markers at the line edges match too
+  local result, count = (" " .. command .. " "):gsub("(%s)[*?]%f[%s]", function(space)
+    return space .. files
+  end)
+  return count > 0 and vim.trim(result) or (command .. " " .. files)
+end
+
+---Dired-like "!": prompt for a shell command and run it on the selected files.
+---Files replace a standalone "*" or "?", otherwise they're appended.
+---"?" or trailing ";" runs the command once per file, sequentially, instead of once for all files.
+---Also shadows the native "!" filter, which would replace the listing with the command output.
+local function shell_command_on_entries()
+  local oil = require("oil")
+  local dir = oil.get_current_dir()
+  if not dir then
+    vim.notify("No directory", vim.log.levels.WARN)
+    return
+  end
+
+  local first, last = vim.fn.line("v"), vim.fn.line(".")
+  if first > last then
+    first, last = last, first
+  end
+  local files = {}
+  for lnum = first, last do
+    local entry = oil.get_entry_on_line(0, lnum)
+    -- selecting the whole listing shouldn't run the command on the parent directory
+    if entry and entry.name ~= ".." then
+      -- "./" keeps names starting with "-" from being read as flags
+      table.insert(files, vim.fn.shellescape("./" .. entry.name))
+    end
+  end
+  if #files == 0 then
+    vim.notify("No file or directory selected", vim.log.levels.WARN)
+    return
+  end
+
+  if vim.fn.mode() ~= "n" then
+    vim.cmd("normal! \27")
+  end
+  local oil_buf = vim.api.nvim_get_current_buf()
+  local input = vim.fn.input {
+    prompt = ("! on %d %s: "):format(#files, #files == 1 and "file" or "files"),
+    completion = "shellcmdline",
+  }
+  -- Trailing "&" is dropped: commands never block, and files appended after it
+  -- would be executed as commands themselves.
+  local command, terminator = split_terminator(input)
+  if command == "" then
+    return
+  end
+
+  local is_per_file = terminator:find(";") or (" " .. command .. " "):find("%s%?%s")
+  local targets = is_per_file and files or { table.concat(files, " ") }
+  local commands = vim.tbl_map(function(target)
+    return insert_files(command, target)
+  end, targets)
+  run_shell_commands(commands, dir, oil_buf)
 end
 
 return {
@@ -98,6 +223,7 @@ return {
           mode = { "n", "x" },
           desc = "Yank file(s) to system clipboard",
         },
+        ["!"] = { shell_command_on_entries, mode = { "n", "x" }, desc = "Run shell command on file(s)" },
         ["<leader>e"] = {
           function()
             FileUtils.open_file(get_selection_path())
