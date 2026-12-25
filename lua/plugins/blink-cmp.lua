@@ -1,14 +1,37 @@
 -- prose filetypes: completion menu is manual-only (<C-n>) unless toggled with <leader>uj
+-- (frontmatter tags and wiki links are the exception, see util.obsidian_tags, util.obsidian_links)
 local prose_filetypes = { markdown = true, org = true, text = true }
 
 return {
   {
     "saghen/blink.cmp",
     opts = {
+      sources = {
+        per_filetype = {
+          -- only tags in the frontmatter tags field and notes in wiki links, no buffer words or snippets
+          markdown = function()
+            if require("util.obsidian_tags").is_active() then
+              return { "obsidian_tags" }
+            end
+            local links = require("util.obsidian_links")
+            if links.is_active() then
+              return { links.is_bang_link() and "obsidian_links" or "lsp" }
+            end
+            return { inherit_defaults = true }
+          end,
+        },
+        providers = {
+          obsidian_tags = { name = "Tags", module = "util.obsidian_tags" },
+          obsidian_links = { name = "Notes", module = "util.obsidian_links" },
+        },
+      },
       completion = {
         menu = {
           auto_show = function()
-            return not prose_filetypes[vim.bo.filetype] or vim.g.prose_cmp_auto_show == true
+            return not prose_filetypes[vim.bo.filetype]
+              or vim.g.prose_cmp_auto_show == true
+              or require("util.obsidian_tags").is_active()
+              or require("util.obsidian_links").is_active()
           end,
         },
         trigger = {
