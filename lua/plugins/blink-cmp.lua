@@ -1,6 +1,13 @@
--- prose filetypes: completion menu is manual-only (<C-n>) unless toggled with <leader>uj
--- (frontmatter tags and wiki links are the exception, see util.obsidian_tags, util.obsidian_links)
-local prose_filetypes = { markdown = true, org = true, text = true }
+-- prose filetypes: completion menu is manual-only (<C-n>)
+-- markdown isn't here: it has no buffer words source, so the menu stays quiet in plain text
+local prose_filetypes = { org = true, text = true }
+
+--- Text between the last whitespace and the cursor
+---@param ctx blink.cmp.Context
+---@return string
+local function typed_word(ctx)
+  return ctx.line:sub(1, ctx.cursor[2]):match("%S*$")
+end
 
 return {
   {
@@ -17,29 +24,49 @@ return {
             if links.is_active() then
               return { links.is_bang_link() and "obsidian_links" or "lsp" }
             end
-            return { inherit_defaults = true }
+            return { "lsp", "path", "snippets" }
           end,
         },
         providers = {
+          snippets = {
+            -- blink matches keyword characters only, so `<s` would pop up on every word with an "s"
+            transform_items = function(ctx, items)
+              if vim.bo[ctx.bufnr].filetype ~= "markdown" then
+                return items
+              end
+              local typed = typed_word(ctx)
+              return vim.tbl_filter(function(item)
+                return vim.startswith(item.label, typed)
+              end, items)
+            end,
+          },
           obsidian_tags = { name = "Tags", module = "util.obsidian_tags" },
           obsidian_links = { name = "Notes", module = "util.obsidian_links" },
         },
+      },
+      fuzzy = {
+        sorts = { "exact", "score", "sort_text" },
       },
       completion = {
         menu = {
           auto_show = function()
             return not prose_filetypes[vim.bo.filetype]
-              or vim.g.prose_cmp_auto_show == true
-              or require("util.obsidian_tags").is_active()
-              or require("util.obsidian_links").is_active()
           end,
+        },
+        ghost_text = {
+          -- enter accepts visible ghost text, which eats newlines in prose where the menu is hidden
+          show_without_menu = false,
         },
         trigger = {
           show_on_insert_on_trigger_character = false,
         },
         list = {
           selection = {
-            preselect = true,
+            -- markdown: enter is a newline unless an item was picked, otherwise it turns quotes into
+            -- callouts and new tags into existing ones. Org-style snippets (`<s`) are typed on purpose.
+            preselect = function(ctx)
+              return vim.bo.filetype ~= "markdown" or vim.startswith(typed_word(ctx), "<")
+            end,
             auto_insert = true,
           },
         },
