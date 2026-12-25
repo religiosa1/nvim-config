@@ -114,7 +114,7 @@ local function current_file_path()
   return path
 end
 
--- Global fallback: filetype-specific buffer-local <localleader>r maps (Run Lua, janet) win over it.
+-- Global fallback: filetype-specific buffer-local <localleader>r maps (Run Lua, janet, openscad) win over it.
 vim.keymap.set("n", "<localleader>r", function()
   local run = require("util.run")
   local interpreter = run.shebang(0)

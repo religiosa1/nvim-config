@@ -29,10 +29,22 @@ function M.in_split(cmd)
   end
 end
 
+---Launch a GUI app that outlives nvim, ignoring its output.
+---@param cmd string[]
+function M.detached(cmd)
+  -- no pipes: writing to them after nvim exits would kill the app with SIGPIPE
+  local ok, err = pcall(vim.system, cmd, { detach = true, stdout = false, stderr = false })
+  if not ok then
+    vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Run" })
+  end
+end
+
 ---Run the buffer's file with cmd (path appended), offering to save unsaved changes first.
 ---@param buf integer
 ---@param cmd string[]
-function M.file(buf, cmd)
+---@param runner? fun(cmd: string[]) defaults to M.in_split
+function M.file(buf, cmd, runner)
+  runner = runner or M.in_split
   if vim.bo[buf].modified then
     local choice = vim.fn.confirm("File was modified. Save?", "&Yes\n&No\n&Cancel", 1)
     if choice == 1 then
@@ -45,7 +57,7 @@ function M.file(buf, cmd)
   end
   local argv = vim.list_extend({}, cmd)
   table.insert(argv, vim.api.nvim_buf_get_name(buf))
-  M.in_split(argv)
+  runner(argv)
 end
 
 ---Interpreter argv from the buffer's shebang line, or nil if there's none.
