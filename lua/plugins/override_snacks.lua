@@ -1,4 +1,5 @@
 local FileUtils = require("util.files")
+local ImageMode = require("util.image_mode")
 
 ---Close the picker and pass the item's absolute path to `yank`.
 ---@param picker snacks.Picker
@@ -70,11 +71,8 @@ return {
     image = {
       -- this requires kitty graphics protocol, so will work in ghostty, but not in foot
       enabled = true,
-      -- overriding defaults here, rendering images in floats only
-      doc = {
-        inline = false,
-        float = true,
-      },
+      -- inline or float, whichever was last picked with <leader>ui
+      doc = ImageMode.doc_opts(ImageMode.load_inline()),
       math = {
         enabled = true,
       },

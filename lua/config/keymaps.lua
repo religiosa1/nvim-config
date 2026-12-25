@@ -323,11 +323,16 @@ local function snacks_image_detach(buf)
   end
 end
 
-vim.keymap.set("n", "<leader>uv", function()
+-- Shadows LazyVim's "Inspect Pos", use :Inspect instead
+vim.keymap.set("n", "<leader>ui", function()
+  local image_mode = require("util.image_mode")
   local doc = Snacks.image.doc
   local cfg = Snacks.image.config.doc
-  cfg.inline = not cfg.inline
-  cfg.float = true -- keep float as the fallback whenever inline is off
+  local inline = not cfg.inline
+  for key, value in pairs(image_mode.doc_opts(inline)) do
+    cfg[key] = value
+  end
+  image_mode.save_inline(inline)
 
   local buf = vim.api.nvim_get_current_buf()
   doc.hover_close()
@@ -337,7 +342,8 @@ vim.keymap.set("n", "<leader>uv", function()
   vim.notify("Doc images: " .. (cfg.inline and "inline" or "float"), vim.log.levels.INFO, { title = "Snacks image" })
 end, { desc = "Toggle image inline/float render" })
 
-vim.keymap.set("n", "<leader>uV", function()
+-- Shadows LazyVim's "Inspect Tree", use :InspectTree instead
+vim.keymap.set("n", "<leader>uI", function()
   local cfg = Snacks.image.config
   cfg.enabled = not cfg.enabled
   Snacks.image.doc.hover_close()

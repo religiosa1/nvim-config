@@ -83,7 +83,7 @@ return {
       code = {
         -- Let snacks own mermaid blocks: render-markdown's code-block decoration
         -- (conceal + padding) breaks snacks' inline image placement, leaving
-        -- mermaid stuck in float-only and ignoring the <leader>uM inline/float
+        -- mermaid stuck in float-only and ignoring the <leader>ui inline/float
         -- toggle. Disabling render here lets snacks render + switch it like math.
         disable = { "mermaid" },
         conceal_delimiters = false,
