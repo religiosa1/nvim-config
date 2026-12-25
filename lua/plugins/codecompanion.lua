@@ -13,6 +13,11 @@
 --       },
 --     },
 --   }
+--
+-- For an agent on its default model use a plain string, as a table would keep
+-- the "default" model from below, and raise the inline cap meant for local models:
+--   chat = { adapter = "codex" },
+--   inline = { adapter = "codex", opts = { max_context_tokens = 100000 } },
 
 --- Inline preset that edits the selection right away.
 ---@param alias string
@@ -35,6 +40,116 @@ local keep_format = " Keep the formatting, markup and code identifiers unchanged
 ---@param desc string
 local function preset_key(lhs, alias, desc)
   return { lhs, ":CodeCompanion /" .. alias .. "<CR>", mode = "x", desc = desc }
+end
+
+--- Claude Code over ACP, using the `claude` CLI login. Needs claude-agent-acp on PATH.
+---@param label string
+---@param model string
+local function claude_backend(label, model)
+  local adapter = { name = "claude_code", model = model }
+  return { label = label, chat = adapter, inline = adapter, max_context_tokens = 100000 }
+end
+
+local backends = {
+  claude_backend("Claude Haiku", "haiku"),
+  claude_backend("Claude Sonnet", "sonnet"),
+  claude_backend("Claude Opus", "opus"),
+}
+local has_machine_default = false
+
+--- List this machine's configured backend first, machine overrides included.
+--- Must run before the first switch replaces those settings.
+---@param interactions table
+local function add_machine_default(interactions)
+  if has_machine_default then
+    return
+  end
+  has_machine_default = true
+  local adapter = interactions.chat.adapter
+  table.insert(backends, 1, {
+    label = ("Default (%s)"):format(type(adapter) == "table" and adapter.name or adapter),
+    chat = adapter,
+    inline = interactions.inline.adapter,
+    max_context_tokens = interactions.inline.opts.max_context_tokens,
+  })
+end
+
+--- Pick the backend for new chats and inline prompts, until nvim restarts.
+--- An open chat keeps its own; `ga` changes it there.
+local function select_backend()
+  local interactions = require("codecompanion.config").interactions
+  add_machine_default(interactions)
+  vim.ui.select(backends, {
+    prompt = "AI backend",
+    format_item = function(backend)
+      local is_current = vim.deep_equal(backend.chat, interactions.chat.adapter)
+        and vim.deep_equal(backend.inline, interactions.inline.adapter)
+      return (is_current and "● " or "  ") .. backend.label
+    end,
+  }, function(backend)
+    if not backend then
+      return
+    end
+    if backend.chat.name == "claude_code" and vim.fn.executable("claude-agent-acp") == 0 then
+      vim.notify("claude-agent-acp is not on PATH", vim.log.levels.ERROR, { title = "CodeCompanion" })
+      return
+    end
+    interactions.chat.adapter = backend.chat
+    interactions.inline.adapter = backend.inline
+    interactions.inline.opts.max_context_tokens = backend.max_context_tokens
+    vim.notify("New prompts use " .. backend.label, vim.log.levels.INFO, { title = "CodeCompanion" })
+  end)
+end
+
+--- Show the last chat, or a new one, as a regular listed buffer in the current window.
+local function open_chat_as_buffer()
+  local codecompanion = require("codecompanion")
+  local window_opts = { layout = "buffer" }
+
+  local chat = codecompanion.last_chat()
+  if chat and chat.ui:is_visible() and not vim.deep_equal(chat.ui.window_opts, window_opts) then
+    -- fails when the split is the only window left, which is full-size already
+    pcall(chat.ui.hide, chat.ui)
+  end
+  if chat and chat.ui:is_visible() then
+    chat.ui.window_opts = window_opts
+    vim.api.nvim_set_current_win(chat.ui.winnr)
+  else
+    codecompanion.toggle_chat { window_opts = window_opts }
+    chat = codecompanion.last_chat()
+  end
+  if not chat then
+    return
+  end
+
+  local bufnr = chat.bufnr
+  vim.bo[bufnr].buflisted = true
+  local group = vim.api.nvim_create_augroup("codecompanion_listed_chat_" .. bufnr, { clear = true })
+  vim.api.nvim_create_autocmd({ "BufEnter", "InsertLeave" }, {
+    group = group,
+    buffer = bufnr,
+    desc = "Relist the chat, as completing a slash command unlists it",
+    callback = function()
+      vim.bo[bufnr].buflisted = true
+    end,
+  })
+  vim.api.nvim_create_autocmd("BufUnload", {
+    group = group,
+    buffer = bufnr,
+    desc = "Stop the agent when the chat is closed from the bufferline",
+    callback = vim.schedule_wrap(function()
+      local closed_chat = codecompanion.buf_get_chat(bufnr)
+      if closed_chat then
+        closed_chat:close()
+      end
+      pcall(vim.api.nvim_del_augroup_by_id, group)
+    end),
+  })
+end
+
+--- Toggle the chat split, also for a chat last shown as a regular buffer.
+local function toggle_chat_split()
+  require("codecompanion").toggle_chat { window_opts = { default = true } }
 end
 
 --- Spinner notification while an inline request runs; codecompanion draws none itself.
@@ -132,7 +247,7 @@ return {
         -- ~100-500 tok/s depending on the machine, so cap it to keep edits quick
         opts = { max_context_tokens = 3000 },
         -- buffer-local, only while a request runs
-        keymaps = { stop = { modes = { n = "<leader>ac" } } },
+        keymaps = { stop = { modes = { n = "<leader>ax" } } },
       },
     },
     -- CLAUDE.md/AGENTS.md add latency and little value to one-line edits
@@ -170,8 +285,10 @@ return {
   keys = {
     { "<leader>a", "", desc = "+ai", mode = { "n", "x" } },
     { "<leader>ai", ":CodeCompanion<CR>", mode = { "n", "x" }, desc = "Inline prompt" },
-    { "<leader>aa", "<cmd>CodeCompanionChat Toggle<CR>", mode = "n", desc = "Toggle chat" },
+    { "<leader>aa", toggle_chat_split, mode = "n", desc = "Toggle chat" },
+    { "<leader>aA", open_chat_as_buffer, desc = "Open chat as buffer" },
     { "<leader>aa", ":CodeCompanionChat Add<CR>", mode = "x", desc = "Add selection to chat" },
+    { "<leader>ac", select_backend, desc = "Choose backend" },
     { "<leader>ap", "<cmd>CodeCompanionActions<CR>", mode = { "n", "x" }, desc = "Action palette" },
     {
       "<leader>aU",
