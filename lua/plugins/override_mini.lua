@@ -113,7 +113,8 @@ return {
         end
         return regions
       end
-      -- mdorg's evil-org objects: e is a table cell, r a table, R a heading subtree.
+      -- mdorg's evil-org objects: e is inline markup or a table cell, E a block or table row,
+      -- r a table, list item or subtree, R a subtree. Repeating them selects what's around.
       -- Elsewhere "e" stays LazyVim's word part.
       local function org_object(id, fallback)
         return function(...)
@@ -124,6 +125,7 @@ return {
         end
       end
       opts.custom_textobjects.e = org_object("e", opts.custom_textobjects.e)
+      opts.custom_textobjects.E = org_object("E")
       opts.custom_textobjects.r = org_object("r")
       opts.custom_textobjects.R = org_object("R")
     end,
@@ -136,8 +138,8 @@ return {
           -- after LazyVim's own description of "e"
           require("which-key").add {
             mode = { "x", "o" },
-            { "ae", desc = "CamelCase / snake_case, markdown table cell" },
-            { "ie", desc = "CamelCase / snake_case, markdown table cell" },
+            { "ae", desc = "CamelCase / snake_case, markdown markup or cell" },
+            { "ie", desc = "CamelCase / snake_case, markdown markup or cell" },
           }
         end)
       end)
@@ -168,8 +170,10 @@ return {
           { "ij", desc = "generic <...> contents" },
           { "aO", desc = "markdown code block with fences" },
           { "iO", desc = "markdown code block contents" },
-          { "ar", desc = "markdown table with blank lines below" },
-          { "ir", desc = "markdown table" },
+          { "aE", desc = "markdown block or table row" },
+          { "iE", desc = "markdown block, heading text, code lines" },
+          { "ar", desc = "markdown table, list item or subtree" },
+          { "ir", desc = "markdown table, list item text or subtree body" },
           { "aR", desc = "markdown subtree" },
           { "iR", desc = "markdown subtree body" },
         },
