@@ -118,6 +118,14 @@ return {
         end
         return require("markdown-subtree").mini_ai_regions(ai_type)
       end
+      -- evil-org's ae/ie and ar/ir; outside markdown objects "e" stays LazyVim's word part
+      local word_part = opts.custom_textobjects.e
+      opts.custom_textobjects.e = function(...)
+        return require("util.markdown_textobjects").object(...) or word_part
+      end
+      opts.custom_textobjects.r = function(...)
+        return require("util.markdown_textobjects").greater_element(...)
+      end
     end,
     config = function(_, opts)
       -- LazyVim's config, repeated as this one replaces it
@@ -125,6 +133,12 @@ return {
       LazyVim.on_load("which-key.nvim", function()
         vim.schedule(function()
           LazyVim.mini.ai_whichkey(opts)
+          -- after LazyVim's own description of "e"
+          require("which-key").add {
+            mode = { "x", "o" },
+            { "ae", desc = "CamelCase / snake_case, markdown table cell" },
+            { "ie", desc = "CamelCase / snake_case, markdown table cell" },
+          }
         end)
       end)
 
@@ -154,6 +168,8 @@ return {
           { "ij", desc = "generic <...> contents" },
           { "aO", desc = "markdown code block with fences" },
           { "iO", desc = "markdown code block contents" },
+          { "ar", desc = "markdown table with blank lines below" },
+          { "ir", desc = "markdown table" },
           { "aR", desc = "markdown subtree" },
           { "iR", desc = "markdown subtree body" },
         },
