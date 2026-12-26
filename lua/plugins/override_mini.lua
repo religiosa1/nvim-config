@@ -5,11 +5,13 @@ return {
     "nvim-mini/mini.pairs",
     config = function(_, opts)
       LazyVim.mini.pairs(opts)
-      -- mini.pairs doesn't map <CR> when one already exists, and multikey owns <CR>
-      -- (markdown tables): pair-aware <CR> becomes its last handler.
-      require("util.multikey").set("i", "<CR>", function()
-        vim.api.nvim_feedkeys(MiniPairs.cr(), "in", false)
-      end, { priority = 0, desc = "MiniPairs <CR>" })
+      -- mini.pairs skips its global <CR> when the current buffer has one, as markdown does
+      vim.keymap.set(
+        "i",
+        "<CR>",
+        "v:lua.MiniPairs.cr()",
+        { expr = true, replace_keycodes = false, desc = "MiniPairs <CR>" }
+      )
 
       local pairs = require("mini.pairs")
       local open = pairs.open
@@ -111,21 +113,19 @@ return {
         end
         return regions
       end
-      -- markdown heading subtree, "i" is its body
-      opts.custom_textobjects.R = function(ai_type)
-        if vim.bo.filetype ~= "markdown" or not package.loaded["markdown-subtree"] then
-          return {}
+      -- mdorg's evil-org objects: e is a table cell, r a table, R a heading subtree.
+      -- Elsewhere "e" stays LazyVim's word part.
+      local function org_object(id, fallback)
+        return function(...)
+          if not package.loaded["mdorg"] then -- it loads with the first markdown buffer
+            return fallback or {}
+          end
+          return require("mdorg.textobj").mini_ai_spec(id, fallback)(...)
         end
-        return require("markdown-subtree").mini_ai_regions(ai_type)
       end
-      -- evil-org's ae/ie and ar/ir; outside markdown objects "e" stays LazyVim's word part
-      local word_part = opts.custom_textobjects.e
-      opts.custom_textobjects.e = function(...)
-        return require("util.markdown_textobjects").object(...) or word_part
-      end
-      opts.custom_textobjects.r = function(...)
-        return require("util.markdown_textobjects").greater_element(...)
-      end
+      opts.custom_textobjects.e = org_object("e", opts.custom_textobjects.e)
+      opts.custom_textobjects.r = org_object("r")
+      opts.custom_textobjects.R = org_object("R")
     end,
     config = function(_, opts)
       -- LazyVim's config, repeated as this one replaces it

@@ -25,7 +25,7 @@ They run headless against `tests/minimal_init.lua`: this config's `lua/` plus pl
 
 ```sh
 scripts/run-tests.sh                              # all specs
-scripts/run-tests.sh tests/util/multikey_spec.lua # one file (or a directory)
+scripts/run-tests.sh tests/util/langmap_spec.lua  # one file (or a directory)
 ```
 
 Exits non-zero when any spec fails.
