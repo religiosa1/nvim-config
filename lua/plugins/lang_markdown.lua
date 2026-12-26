@@ -380,6 +380,8 @@ return {
         { { "n", "i" }, "<Tab>", "next_cell", nav = true },
         { { "n", "i" }, "<S-Tab>", "prev_cell", nav = true },
         { "i", "<CR>", "next_row", nav = true },
+        -- doom's RET; below the default priority, so links in cells are still followed
+        { "n", "<CR>", "blank_cell", args = { insert = true }, edit = true, priority = 4 },
         { "n", "o", "insert_row", args = { insert = true }, edit = true },
         { "n", "O", "insert_row", args = { position = "before", insert = true }, edit = true },
         -- not `edit`: there's no usual action to fall back to
@@ -406,7 +408,7 @@ return {
           for _ = 2, count do
             mt[action](args)
           end
-        end, { priority = 10, desc = "Markdown table " .. action })
+        end, { priority = spec.priority or 10, desc = "Markdown table " .. action })
       end
 
       require("which-key").add {
