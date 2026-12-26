@@ -1,5 +1,6 @@
 -- I mostly use oil as a netrw replacement for now. The main file explorer is mini.files now.
 
+local FileOwner = require("util.file_owner")
 local FileUtils = require("util.files")
 local ShellOutput = require("util.shell_output")
 
@@ -161,12 +162,60 @@ local function shell_command_on_entries()
   run_shell_commands(commands, dir, oil_buf)
 end
 
+---@return string? "user:group"
+local function get_entry_owner(entry)
+  local meta = entry[require("oil.constants").FIELD_META]
+  local stat = meta and meta.stat
+  -- not every adapter provides ids
+  return stat and stat.uid and FileOwner.format(stat.uid, stat.gid) or nil
+end
+
+-- Oil has no owner column. File stats are only fetched for built-in columns, so it has to be
+-- shown along with one of them.
+local owner_column = {
+  render = get_entry_owner,
+  parse = function(line)
+    -- ":" is required, otherwise with the owner removed a part of the file name would be taken for it
+    return line:match("^([^%s:]+:[^%s:]+)%s+(.+)$")
+  end,
+  compare = function(entry, parsed_owner)
+    local owner = get_entry_owner(entry)
+    return owner ~= nil and parsed_owner ~= nil and owner ~= parsed_owner
+  end,
+  render_action = function(action)
+    local _, path = require("oil.util").parse_url(action.url)
+    local short_path = require("oil.adapters.files").to_short_os_path(path, action.entry_type)
+    return ("CHOWN %s %s"):format(action.value, short_path)
+  end,
+  perform_action = function(action, callback)
+    local uid, gid, err = FileOwner.resolve(action.value)
+    if not uid or not gid then
+      callback(err)
+      return
+    end
+    local _, path = require("oil.util").parse_url(action.url)
+    vim.uv.fs_chown(require("oil.fs").posix_to_os_path(path), uid, gid, callback)
+  end,
+}
+
+local default_columns = { "icon" }
+local detailed_columns = { "icon", "permissions", "owner" }
+
+---Akin to dired-hide-details-mode. Applies to all oil buffers.
+local function toggle_details()
+  require("oil.columns").register("owner", owner_column)
+  -- read from oil, as it refuses to change columns when there are unsaved edits
+  local is_detailed = vim.deep_equal(require("oil.config").columns, detailed_columns)
+  require("oil").set_columns(is_detailed and default_columns or detailed_columns)
+end
+
 return {
   {
     "stevearc/oil.nvim",
     ---@module 'oil'
     ---@type oil.SetupOpts
     opts = {
+      columns = default_columns,
       float = {
         -- Padding around the floating window
         padding = 2,
@@ -224,6 +273,8 @@ return {
           desc = "Yank file(s) to system clipboard",
         },
         ["!"] = { shell_command_on_entries, mode = { "n", "x" }, desc = "Run shell command on file(s)" },
+        ["("] = { toggle_details, mode = "n", desc = "Toggle details (mode, owner)" },
+        ["<localleader>d"] = { toggle_details, mode = "n", desc = "Toggle details (mode, owner)" },
         ["<leader>e"] = {
           function()
             FileUtils.open_file(get_selection_path())
