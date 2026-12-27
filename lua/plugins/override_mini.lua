@@ -1,8 +1,33 @@
 local langmap = require("util.langmap")
 
+-- languages where " right after a letter can open a string: f"", rb"". mini.pairs itself never pairs ' there
+local string_prefix_filetypes = { python = true, rust = true }
+
+--- Whether a quote typed after this text closes or continues something, rather than opens a pair
+---@param before string line up to the cursor
+---@param quote string
+---@return boolean
+local function is_lone_quote(before, quote)
+  before = before:gsub("\\.", "") -- drop escaped chars
+  local _, count = before:gsub(vim.pesc(quote), "")
+  if count % 2 == 1 then
+    return true
+  end
+  if quote == '"' and string_prefix_filetypes[vim.bo.filetype] and before:match("%f[%w_][bBfFrRuU][bBfFrR]?$") then
+    return false
+  end
+  -- \128-\255: non-ascii letters, %w doesn't know them
+  return before:match("[%w_\128-\255]$") ~= nil
+end
+
 return {
   {
     "nvim-mini/mini.pairs",
+    opts = {
+      -- Whitelist, like vscode's autoCloseBefore: pair only before whitespace, closers and some punctuation.
+      -- "<" is for typing between tags.
+      skip_next = "[^%s%)%]}<>;:,=]",
+    },
     config = function(_, opts)
       LazyVim.mini.pairs(opts)
       -- mini.pairs skips its global <CR> when the current buffer has one, as markdown does
@@ -15,16 +40,14 @@ return {
 
       local pairs = require("mini.pairs")
       local open = pairs.open
-      -- overriding open to account for unbalanced quotes
+      -- overriding open to account for unbalanced quotes and quotes next to words
       pairs.open = function(pair, neigh_pattern)
         local o, c = pair:sub(1, 1), pair:sub(2, 2)
-        if o == c then
-          local line = vim.api.nvim_get_current_line()
+        -- the buffer line says nothing about what's typed in the cmdline
+        if o == c and vim.fn.mode() ~= "c" then
           local col = vim.api.nvim_win_get_cursor(0)[2]
-          local before = line:sub(1, col):gsub("\\.", "") -- drop escaped chars
-          local _, count = before:gsub(vim.pesc(o), "")
-          if count % 2 == 1 then
-            return o -- odd quote already open on line -> just close, don't pair
+          if is_lone_quote(vim.api.nvim_get_current_line():sub(1, col), o) then
+            return o
           end
         end
         return open(pair, neigh_pattern)
