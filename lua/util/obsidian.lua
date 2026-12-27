@@ -133,7 +133,7 @@ function M.search_tags()
   Snacks.picker.lsp_workspace_symbols {
     title = "Tags",
     search = "#",
-    -- ponytail: server-side fuzzy match, so #linux also lists #linux-foo
+    -- NOTE: server-side fuzzy match, so #linux also lists #linux-foo
     filter = { default = { "Constant" }, markdown = { "Constant" } },
   }
 end
