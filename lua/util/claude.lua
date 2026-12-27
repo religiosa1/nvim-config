@@ -7,24 +7,28 @@ function M.is_prompt_buffer(buf)
   return vim.fs.basename(vim.api.nvim_buf_get_name(buf)):match("^claude%-prompt.*%.md$") ~= nil
 end
 
+--- Id of the session that spawned this nvim: the nearest parent process with a Claude session file.
+--- NOTE: the <C-g> editor doesn't get CLAUDE_CODE_SESSION_ID, only the commands Claude runs do.
+---@return string?
+local function parent_session_id()
+  local pid = vim.uv.os_getppid()
+  while pid and pid > 1 do
+    local session_file = vim.fs.normalize("~/.claude/sessions/" .. pid .. ".json")
+    if vim.uv.fs_stat(session_file) then
+      return vim.json.decode(table.concat(vim.fn.readfile(session_file), "\n")).sessionId
+    end
+    local process = vim.api.nvim_get_proc(pid)
+    pid = process and process.ppid
+  end
+end
+
 --- Transcript of the session that spawned this nvim.
 ---@return string?
 local function transcript_path()
-  local projects = vim.fs.normalize("~/.claude/projects")
-  local session_id = vim.env.CLAUDE_CODE_SESSION_ID
+  local session_id = parent_session_id()
   if session_id then
-    local found = vim.fn.glob(projects .. "/*/" .. session_id .. ".jsonl", false, true)[1]
-    if found then
-      return found
-    end
+    return vim.fn.glob(vim.fs.normalize("~/.claude/projects") .. "/*/" .. session_id .. ".jsonl", false, true)[1]
   end
-  -- ponytail: newest transcript of cwd's project; wrong if two sessions run in the same dir.
-  local slug = vim.fn.getcwd():gsub("[^%w]", "-")
-  local files = vim.fn.glob(projects .. "/" .. slug .. "/*.jsonl", false, true)
-  table.sort(files, function(a, b)
-    return vim.uv.fs_stat(a).mtime.sec > vim.uv.fs_stat(b).mtime.sec
-  end)
-  return files[1]
 end
 
 ---@param content string|table
@@ -106,6 +110,9 @@ end
 --- Buffer-local keymaps for a prompt buffer.
 ---@param buf integer
 function M.attach(buf)
+  require("which-key").add {
+    { "<leader>i", group = "Claude session transcript", buffer = buf },
+  }
   vim.keymap.set("n", "<leader>ii", function()
     M.open(true)
   end, { buffer = buf, desc = "Claude: last message" })

@@ -184,14 +184,14 @@ end
 -- Claude Code <C-g> prompt: keymaps to view the conversation, see ../util/claude.lua
 do
   local claude = require("util.claude")
-  vim.api.nvim_create_autocmd("BufEnter", {
+  vim.api.nvim_create_autocmd("BufRead", {
     desc = "Claude transcript keymaps",
     pattern = "claude-prompt*.md",
     callback = function(args)
       claude.attach(args.buf)
     end,
   })
-  -- autocmds load on VeryLazy, after the prompt file opened at startup already fired BufEnter
+  -- autocmds load on VeryLazy, after the prompt file opened at startup already fired BufRead
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if claude.is_prompt_buffer(buf) then
       claude.attach(buf)
