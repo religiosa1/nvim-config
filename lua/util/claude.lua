@@ -69,9 +69,23 @@ function M.read_messages(path)
   return messages
 end
 
+---@type integer?
+local transcript_win
+
+local function close_transcript()
+  if transcript_win and vim.api.nvim_win_is_valid(transcript_win) then
+    vim.api.nvim_win_close(transcript_win, true)
+  end
+  transcript_win = nil
+end
+
+--- Show the lines in a read-only split above the prompt, and continue typing in the prompt.
 ---@param lines string[]
 local function show(lines)
+  close_transcript()
+  local prompt_win = vim.api.nvim_get_current_win()
   vim.cmd("aboveleft new")
+  transcript_win = vim.api.nvim_get_current_win()
   local buf = vim.api.nvim_get_current_buf()
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].buftype = "nofile"
@@ -79,6 +93,7 @@ local function show(lines)
   vim.bo[buf].modifiable = false
   vim.bo[buf].filetype = "markdown"
   vim.cmd("normal! G")
+  vim.api.nvim_set_current_win(prompt_win)
 end
 
 --- Open the conversation in a split.
@@ -96,7 +111,7 @@ function M.open(last_only)
         return show(vim.split(messages[i].text, "\n"))
       end
     end
-    return show({})
+    return show {}
   end
   local lines = {}
   for _, message in ipairs(messages) do
@@ -107,7 +122,7 @@ function M.open(last_only)
   show(lines)
 end
 
---- Buffer-local keymaps for a prompt buffer.
+--- Buffer-local keymaps and autocmds for a prompt buffer.
 ---@param buf integer
 function M.attach(buf)
   require("which-key").add {
@@ -119,6 +134,12 @@ function M.attach(buf)
   vim.keymap.set("n", "<leader>iI", function()
     M.open(false)
   end, { buffer = buf, desc = "Claude: full conversation" })
+  vim.api.nvim_create_autocmd("QuitPre", {
+    desc = "Close the transcript with the prompt, so a single :wq or ZZ exits nvim",
+    group = vim.api.nvim_create_augroup("claude_transcript_" .. buf, { clear = true }),
+    buffer = buf,
+    callback = close_transcript,
+  })
 end
 
 return M
