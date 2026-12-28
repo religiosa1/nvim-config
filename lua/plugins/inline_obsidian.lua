@@ -6,9 +6,9 @@ return {
   lazy = true,
   init = function()
     require("which-key").add {
-      { "<leader>N", group = "Obsidian notes", icon = { icon = "", color = "orange" } },
+      { "<leader>n", group = "Obsidian notes", icon = { icon = "", color = "orange" } },
     }
-    -- <leader>Nf is only meaningful inside a vault, so bind it buffer-locally
+    -- <leader>nf is only meaningful inside a vault, so bind it buffer-locally
     -- when we enter a buffer that lives in one (keeps it out of the global map).
     vim.api.nvim_create_autocmd("BufEnter", {
       desc = "Enable obsidian notes keymaps",
@@ -18,15 +18,15 @@ return {
         if not Obsidian.get_vault(args.buf) then
           return
         end
-        vim.keymap.set("n", "<leader>Nf", function()
+        vim.keymap.set("n", "<leader>nf", function()
           Obsidian.insert_template()
         end, { buffer = args.buf, desc = "Insert default template" })
-        vim.keymap.set("n", "<leader>NF", function()
+        vim.keymap.set("n", "<leader>nF", function()
           Obsidian.pick_and_insert_template()
         end, { buffer = args.buf, desc = "Pick and insert template" })
         -- tags search comes from LSP directly, so it must be attached. It means
         -- that we need to open some note first.
-        vim.keymap.set("n", "<leader>Nm", function()
+        vim.keymap.set("n", "<leader>nm", function()
           Obsidian.search_tags()
         end, { buffer = args.buf, desc = "Search notes by tag" })
       end,
@@ -34,37 +34,37 @@ return {
   end,
   keys = {
     {
-      "<leader>No",
+      "<leader>no",
       Obsidian.open_note,
       desc = "Find obsidian note",
     },
     {
-      "<leader>Ns",
+      "<leader>ns",
       Obsidian.search_note,
       desc = "Search obsidian notes",
     },
     {
-      "<leader>Ng",
+      "<leader>ng",
       Obsidian.grep_note,
       desc = "Grep obsidian notes",
     },
     {
-      "<leader>Ni",
+      "<leader>ni",
       Obsidian.open_inbox_note,
       desc = "Open inbox note",
     },
     {
-      "<leader>Nn",
+      "<leader>nn",
       Obsidian.new_note_in_dir,
       desc = "New obsidian note (pick folder)",
     },
     {
-      "<leader>NN",
+      "<leader>nN",
       Obsidian.new_note,
       desc = "New obsidian note",
     },
     {
-      "<leader>NO",
+      "<leader>nO",
       -- Maybe this also only makes sense inside of a vault, but technically
       -- can work anywhere, so we're not gating it.
       Obsidian.open_in_obsidian,

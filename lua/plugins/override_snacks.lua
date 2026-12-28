@@ -36,6 +36,15 @@ return {
     { "<leader>gi", false }, -- GitHub Issues (open)
     { "<leader>gI", false }, -- GitHub Issues (All)
     { "<leader>gL", false }, -- GitHub Issues (All)
+    -- <leader>n is the obsidian notes group
+    { "<leader>n", false },
+    {
+      "<leader>N",
+      function()
+        Snacks.picker.notifications()
+      end,
+      desc = "Notification History",
+    },
   },
   ---@type snacks.Config
   opts = {
