@@ -35,8 +35,8 @@ return {
   keys = {
     {
       "<leader>nf",
-      Obsidian.open_note,
-      desc = "Find obsidian note",
+      Obsidian.browse_notes,
+      desc = "Find or create obsidian note",
     },
     {
       "<leader>ns",
@@ -55,11 +55,6 @@ return {
     },
     {
       "<leader>nc",
-      Obsidian.new_note_in_dir,
-      desc = "New obsidian note (pick folder)",
-    },
-    {
-      "<leader>nC",
       Obsidian.new_note,
       desc = "New obsidian note",
     },

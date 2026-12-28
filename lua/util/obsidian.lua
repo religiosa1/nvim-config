@@ -25,7 +25,7 @@ M.template_dir = "templates"
 --- Default template to use when creating a note, relative to the template dir
 M.default_template = "frontmatter.md"
 
---- Folder names excluded from the new-note folder picker (in addition to any
+--- Folder names excluded from the folder-by-folder picker (in addition to any
 --- hidden dotdir). These hold non-note content you'd never target a note into.
 M.ignored_dirs = { "templates", "attachments" }
 
@@ -115,11 +115,12 @@ local function vault_scope_opts()
   }
 end
 
----Open a picker, that searches a note by name
-function M.open_note()
-  Snacks.picker.files(vim.tbl_deep_extend("force", vault_scope_opts(), {
-    live = true, -- setting live for case-insensitive non-latin search
-  }))
+---Open a picker, that walks the vault folder by folder to open or create a note.
+---Starts in the folder of the current note, or in the root of the first vault.
+function M.browse_notes()
+  local vault = M.get_vault()
+  local dir = vault and vim.fs.dirname(vim.api.nvim_buf_get_name(0))
+  require("util.obsidian_browse").open((vault or M.vaults[1]).path, dir)
 end
 
 ---Open a picker, that searches names, tags, headings and text at once
@@ -149,7 +150,7 @@ end
 --- into a freshly created, empty note.
 --- @param dir string vault path
 --- @param name string note name
-local function create_or_open_note(dir, name)
+function M.create_or_open_note(dir, name)
   name = name and vim.trim(name) or ""
   if name == "" then
     return
@@ -159,7 +160,8 @@ local function create_or_open_note(dir, name)
     note_path = note_path .. ".md"
   end
   vim.fn.mkdir(vim.fs.dirname(note_path), "p")
-  vim.cmd.edit(note_path)
+  -- no magic, or % and # in a note name get expanded
+  vim.cmd.edit { note_path, magic = { file = false } }
   vim.bo.ft = "markdown"
 
   local buf_id = 0 -- zero for current after edit
@@ -170,18 +172,22 @@ local function create_or_open_note(dir, name)
   end
 end
 
+--- Whether a folder can hold notes: not a hidden dotdir, nor one of M.ignored_dirs
+--- @param dir_name string
+--- @return boolean
+function M.is_note_dir(dir_name)
+  local base = vim.fs.basename(dir_name)
+  return base:sub(1, 1) ~= "." and not vim.tbl_contains(M.ignored_dirs, base)
+end
+
 --- Recursively collect note folders under `root`, pruning hidden dotdirs and
 --- M.ignored_dirs (pruning skips their subtrees too).
 --- @param root string root path to traverse
 --- @return string[] list of dir paths
 local function collect_dirs(root)
-  local is_ok_dir = function(dir_name)
-    local base = vim.fs.basename(dir_name)
-    return base:sub(1, 1) ~= "." and not vim.tbl_contains(M.ignored_dirs, base)
-  end
   local dirs = { root }
-  for name, type in vim.fs.dir(root, { depth = 30, skip = is_ok_dir }) do
-    if type == "directory" and is_ok_dir(name) then
+  for name, type in vim.fs.dir(root, { depth = 30, skip = M.is_note_dir }) do
+    if type == "directory" and M.is_note_dir(name) then
       dirs[#dirs + 1] = vim.fs.joinpath(root, name)
     end
   end
@@ -195,7 +201,7 @@ M._complete_root = nil
 
 --- Tab-completion source for M.new_note: vault-relative directory paths only
 --- (no files -- you pick the folder here, then type the note name).
---- Prunes the same dirs as the folder picker (hidden dotdirs and
+--- Prunes the same dirs as the note picker (hidden dotdirs and
 --- M.ignored_dirs) by going through collect_dirs. Wired in as
 --- a `customlist` completion string.
 --- @param arg_lead string the partial path typed so far
@@ -243,27 +249,7 @@ function M.new_note()
     -- Complete directories only (not files), rooted at the vault and pruned to
     completion = "customlist,v:lua.require'util.obsidian'.complete_note_dir",
   }, function(value)
-    create_or_open_note(root, value)
-  end)
-end
-
---- Create a new note, fuzzy-selecting the target folder first.
-function M.new_note_in_dir()
-  local vault = M.get_vault() or M.vaults[1]
-  local root = vim.fn.expand(vault.path)
-  Snacks.picker.select(collect_dirs(root), {
-    prompt = "Select folder",
-    format_item = function(p)
-      local rel = p:sub(#root + 1):gsub("^/", "")
-      return rel == "" and "/" or rel
-    end,
-  }, function(dir)
-    if not dir then
-      return
-    end
-    Snacks.input.input({ prompt = "Enter note name" }, function(value)
-      create_or_open_note(dir, value)
-    end)
+    M.create_or_open_note(root, value)
   end)
 end
 
@@ -271,7 +257,7 @@ end
 function M.open_inbox_note()
   local vault = M.get_vault() or M.vaults[1]
   local inbox_note = vault.inbox_note or M.inbox_note
-  create_or_open_note(vim.fn.expand(vault.path), inbox_note)
+  M.create_or_open_note(vim.fn.expand(vault.path), inbox_note)
 end
 
 --- Open current buffer in obsidian

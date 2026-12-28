@@ -94,7 +94,7 @@ end
 --- Search as soon as the input changes. Snacks refreshes live pickers at most
 --- once in 200 ms, and a query takes under 10.
 ---@param picker snacks.Picker
-local function search_without_throttle(picker)
+function M.search_without_throttle(picker)
   picker.input.win:on({ "TextChangedI", "TextChanged" }, function()
     -- snacks' own throttled update then sees an unchanged search and does nothing
     picker.input.filter.search = picker.input:get()
@@ -118,7 +118,7 @@ function M.open(opts)
     live = true,
     -- `ignored` (<a-i>) stands for the archive folder here
     toggles = { ignored = "archive" },
-    on_show = search_without_throttle,
+    on_show = M.search_without_throttle,
   }, opts))
 end
 
