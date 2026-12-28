@@ -1,5 +1,5 @@
 --- Snacks picker over the `fuzzy-vault` CLI: searches note names, tags, headings
---- and text at once. Source: ~/Projects/fuzzy-vault
+--- and text at once. Source: https://github.com/religiosa1/fuzzy-vault
 local M = {}
 
 ---@class ObsidianSearchRow one JSON line printed by fuzzy-vault
@@ -99,7 +99,7 @@ end
 ---@param opts snacks.picker.Config must have `dirs`, the vaults to search
 function M.open(opts)
   if vim.fn.executable("fuzzy-vault") == 0 then
-    vim.notify("fuzzy-vault is not installed, see ~/Projects/fuzzy-vault", vim.log.levels.ERROR)
+    vim.notify("fuzzy-vault is not installed, see https://github.com/religiosa1/fuzzy-vault", vim.log.levels.ERROR)
     return
   end
   Snacks.picker.pick(vim.tbl_deep_extend("force", {
