@@ -59,13 +59,20 @@ local function find(opts, ctx)
   )
 end
 
+--- Set `formatters.file.filename_first` to show the folder last instead of
+--- before the note name
 ---@param item snacks.picker.Item
----@type snacks.picker.format
-local function format(item)
+---@param picker snacks.Picker
+---@return snacks.picker.Highlight[]
+function M.format(item, picker)
   local row = item.row ---@type ObsidianSearchRow
   local highlight = Snacks.picker.highlight
   local ret = {} ---@type snacks.picker.Highlight[]
-  highlight.matches(ret, shift(row.name_positions))
+  local filename_first = picker.opts.formatters.file.filename_first
+  if row.dir ~= "" and not filename_first then
+    ret[#ret + 1] = { row.dir .. "/", "SnacksPickerDir" }
+  end
+  highlight.matches(ret, shift(row.name_positions), highlight.offset(ret))
   ret[#ret + 1] = { row.name, "SnacksPickerFile" }
   for _, tag in ipairs(row.tags) do
     ret[#ret + 1] = { " #" .. tag, "SnacksPickerLabel" }
@@ -78,7 +85,7 @@ local function format(item)
     highlight.matches(ret, shift(visible, -row.text_col), highlight.offset(ret))
     ret[#ret + 1] = { row.text, "SnacksPickerComment" }
   end
-  if row.dir ~= "" then
+  if row.dir ~= "" and filename_first then
     ret[#ret + 1] = { "  " .. row.dir, "SnacksPickerDir" }
   end
   return ret
@@ -105,7 +112,9 @@ function M.open(opts)
   Snacks.picker.pick(vim.tbl_deep_extend("force", {
     title = "Notes",
     finder = find,
-    format = format,
+    format = M.format,
+    -- NOTE: uncomment to show the folder last instead of before the note name
+    -- formatters = { file = { filename_first = true } },
     live = true,
     -- `ignored` (<a-i>) stands for the archive folder here
     toggles = { ignored = "archive" },
