@@ -40,6 +40,11 @@ return {
     },
     {
       "<leader>Ns",
+      Obsidian.search_note,
+      desc = "Search obsidian notes",
+    },
+    {
+      "<leader>Ng",
       Obsidian.grep_note,
       desc = "Grep obsidian notes",
     },

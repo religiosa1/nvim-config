@@ -122,6 +122,11 @@ function M.open_note()
   }))
 end
 
+---Open a picker, that searches names, tags, headings and text at once
+function M.search_note()
+  require("util.obsidian_search").open(vault_scope_opts())
+end
+
 ---Open a picker, that searches a note by text entry
 function M.grep_note()
   Snacks.picker.grep(vault_scope_opts())
