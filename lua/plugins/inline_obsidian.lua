@@ -18,10 +18,10 @@ return {
         if not Obsidian.get_vault(args.buf) then
           return
         end
-        vim.keymap.set("n", "<leader>nf", function()
+        vim.keymap.set("n", "<leader>nt", function()
           Obsidian.insert_template()
         end, { buffer = args.buf, desc = "Insert default template" })
-        vim.keymap.set("n", "<leader>nF", function()
+        vim.keymap.set("n", "<leader>nT", function()
           Obsidian.pick_and_insert_template()
         end, { buffer = args.buf, desc = "Pick and insert template" })
         -- tags search comes from LSP directly, so it must be attached. It means
@@ -34,7 +34,7 @@ return {
   end,
   keys = {
     {
-      "<leader>no",
+      "<leader>nf",
       Obsidian.open_note,
       desc = "Find obsidian note",
     },
@@ -44,22 +44,22 @@ return {
       desc = "Search obsidian notes",
     },
     {
-      "<leader>ng",
+      "<leader>n/",
       Obsidian.grep_note,
       desc = "Grep obsidian notes",
     },
     {
-      "<leader>ni",
+      "<leader>nn",
       Obsidian.open_inbox_note,
       desc = "Open inbox note",
     },
     {
-      "<leader>nn",
+      "<leader>nc",
       Obsidian.new_note_in_dir,
       desc = "New obsidian note (pick folder)",
     },
     {
-      "<leader>nN",
+      "<leader>nC",
       Obsidian.new_note,
       desc = "New obsidian note",
     },

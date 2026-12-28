@@ -123,6 +123,7 @@ function M.open_note()
 end
 
 ---Open a picker, that searches names, tags, headings and text at once
+---via fuzzy-vault
 function M.search_note()
   require("util.obsidian_search").open(vault_scope_opts())
 end
