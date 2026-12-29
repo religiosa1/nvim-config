@@ -14,14 +14,26 @@ return {
         conceal_delimiters = false,
         border = "none", -- to show backticks, otherwise we can always use "thick"
       },
+      -- LazyVim turns these off, and then [-] is drawn as a link, without its brackets.
+      -- Icons are plain text, so that all three states look alike.
+      checkbox = {
+        enabled = true,
+        bullet = true,
+        unchecked = { icon = "[ ]" },
+        checked = { icon = "[x]" },
+        custom = {
+          todo = { raw = "[-]", rendered = "[-]", highlight = "RenderMarkdownUnchecked" },
+        },
+      },
       win_options = {
         -- https://github.com/MeanderingProgrammer/render-markdown.nvim/blob/e41b0002fe4196825450ab5a6343300c40791d51/README.md?plain=1#L639-L644
         -- See :h 'conceallevel'
         conceallevel = {
           -- Defaults to getting conceallevel from opts, but its' set in autocmd, so overriding manually to 0
           default = 0, -- default is vim.api.nvim_get_option_value('conceallevel', {})
-          -- Used when being rendered, concealed text is completely hidden
-          rendered = 3,
+          -- Used when being rendered, concealed text is hidden unless it has a replacement:
+          -- 3 would hide the brackets of [1/3], see queries/markdown_inline/highlights.scm
+          rendered = 2,
         },
       },
     },
