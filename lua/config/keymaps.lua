@@ -98,9 +98,12 @@ vim.keymap.set("i", "<A-b>", "<C-o>b", { silent = true })
 vim.keymap.set("n", "g<C-v>", "<C-w>v:lua Snacks.picker.lsp_definitions()<CR>", { desc = "Go to definition in Vsplit" })
 
 -- tmux-style zoom toggle
-vim.keymap.set("n", "<C-w>z", function()
-  Snacks.zen.zoom()
-end, { desc = "Zoom window" })
+-- NOTE: <C-w>f shadows the native "open file under cursor in a split"
+for _, lhs in ipairs { "<C-w>z", "<C-w>f" } do
+  vim.keymap.set("n", lhs, function()
+    Snacks.zen.zoom()
+  end, { desc = "Zoom window" })
+end
 
 ---Absolute path of the current buffer, or nil (with a warning) if it isn't a file.
 ---@return string?

@@ -27,6 +27,42 @@ local function scroll_preview(motion)
   end
 end
 
+---Oil calls it on every float layout, so the zoom survives toggling the preview,
+---and a newly opened float starts unzoomed.
+---@param conf vim.api.keyset.win_config
+---@return vim.api.keyset.win_config
+local function zoomed_float_layout(conf)
+  if vim.w.oil_zoomed then
+    local layout = require("oil.layout")
+    local border_size = 2
+    conf.width = layout.get_editor_width() - border_size
+    conf.height = layout.get_editor_height() - border_size
+    conf.row = vim.fn.win_screenpos(1)[1] - 1 -- below the tabline
+    conf.col = 0
+  end
+  return conf
+end
+
+---Snacks zoom shows the listing in a new window on top, detached from the oil preview,
+---so resize the oil float and its preview instead.
+local function toggle_zoom()
+  if not vim.w.is_oil_win then
+    Snacks.zen.zoom()
+    return
+  end
+  vim.w.oil_zoomed = not vim.w.oil_zoomed
+  local layout = require("oil.layout")
+  vim.api.nvim_win_set_config(0, layout.get_fullscreen_win_opts())
+
+  local preview_win = require("oil.util").get_preview_win()
+  if preview_win then
+    local float = require("oil.config").float
+    local listing, preview = layout.split_window(0, float.preview_split, float.padding)
+    vim.api.nvim_win_set_config(0, vim.tbl_extend("error", { relative = "editor" }, listing))
+    vim.api.nvim_win_set_config(preview_win, vim.tbl_extend("error", { relative = "editor" }, preview))
+  end
+end
+
 ---Absolute path of the entry under the cursor in an oil buffer.
 ---@return string
 local function get_selection_path()
@@ -224,10 +260,13 @@ return {
         max_height = 0.85,
         -- see :help 'winborder' and :help nvim_open_win
         border = "double",
+        override = zoomed_float_layout,
       },
       keymaps = {
         q = { float_only_close, mode = "n", desc = "Close float window" },
         ["<Esc><Esc>"] = { float_only_close, mode = "n", desc = "Close float window" },
+        ["<C-w>z"] = { toggle_zoom, mode = "n", desc = "Zoom window" },
+        ["<C-w>f"] = { toggle_zoom, mode = "n", desc = "Zoom window" },
         ["<C-s>"] = false,
         ["<C-d>"] = { scroll_preview("<C-d>"), mode = "n", desc = "Scroll preview/listing down" },
         ["<C-u>"] = { scroll_preview("<C-u>"), mode = "n", desc = "Scroll preview/listing up" },
