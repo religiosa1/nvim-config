@@ -1,3 +1,6 @@
+-- SilverBullet's ```space-lua fences; nvim turns "-" into "_" before looking the name up
+vim.treesitter.language.register("lua", "space_lua")
+
 return {
   -- don't forget to install lang.markdown from lazy-extras for render-markdown.nvim and toc
   -- also prettier for formatter
