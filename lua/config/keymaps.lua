@@ -412,7 +412,7 @@ end
 -- <Tab>: org-style fold cycle on the innermost fold at the cursor, like Emacs:
 -- folded -> children (nested folds closed) -> subtree (all open) -> folded.
 -- Needs csi-u in the terminal/tmux, otherwise <Tab> is <C-i> and this shadows jumplist forward.
--- In markdown tables mdorg takes it.
+-- In markdown tables and on headings mdorg takes it, with the same cycle; <S-Tab> there folds it all.
 vim.keymap.set("n", "<Tab>", function()
   local lnum = vim.fn.line(".")
   if vim.fn.foldlevel(lnum) == 0 then
