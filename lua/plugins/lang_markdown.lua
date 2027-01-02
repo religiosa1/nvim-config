@@ -176,6 +176,7 @@ return {
     opts = {
       filetypes = { markdown = true, text = { "table" }, plaintext = { "table" } },
       table = { align = { on_insert_leave = true } },
+      subtree = { insert_heading_respect_content = false }, -- <M-C-CR> does that instead
       link = {
         goto_definition = function()
           vim.api.nvim_feedkeys("gd", "m", false)
@@ -183,8 +184,20 @@ return {
       },
       keys = {
         -- M-hl are taken by tmux
-        n = { ["<M-h>"] = false, ["<M-l>"] = false, ["<M-,>"] = "move_left", ["<M-.>"] = "move_right" },
-        i = { ["<M-h>"] = false, ["<M-l>"] = false, ["<M-,>"] = "move_left", ["<M-.>"] = "move_right" },
+        n = {
+          ["<M-h>"] = false,
+          ["<M-l>"] = false,
+          ["<M-,>"] = "move_left",
+          ["<M-.>"] = "move_right",
+          ["<M-C-CR>"] = { "subtree", "insert_heading", { respect_content = true } },
+        },
+        i = {
+          ["<M-h>"] = false,
+          ["<M-l>"] = false,
+          ["<M-,>"] = "move_left",
+          ["<M-.>"] = "move_right",
+          ["<M-C-CR>"] = { "subtree", "insert_heading", { respect_content = true } },
+        },
         textobjects = false, -- mini.ai has them, see override_mini.lua
       },
     },
